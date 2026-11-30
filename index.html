@@ -549,7 +549,7 @@ function renderSim(){
   if(st.verified&&st.cfg){const c=curCfg();if(PLACES.some(p=>JSON.stringify(c[p.id])!==JSON.stringify({slope:st.cfg[p.id].slope,traffic:st.cfg[p.id].traffic,shade:st.cfg[p.id].shade,green:st.cfg[p.id].green}))){st.verified=false;st.check=null}}
   const S=st.spec;
   const sum=`<div class="summary">${PLACES.map(p=>{const o=st.obs[p.id];return `<div class="sumc"><b>${p.name}</b> <span style="color:var(--muted);font-size:14px">(3단계 관찰)</span><br>경사 ${o.slope} · 통행 ${o.traffic} · 그늘 ${o.shade} · 녹지 ${o.green}</div>`}).join('')}</div>`;
-  const aiBadge=AIState==='on'?'<span class="live on">● AI 연결됨</span>':AIState==='off'?'<span class="live">AI 연결 안 됨 · 규칙 읽기 모드</span>':'<span class="live">AI 대기 중</span>';
+  const aiBadge=AIState==='on'?'<span class="live on">● AI 연결됨</span>':AIState==='off'?'<span class="live">AI 연결 안 됨 · 규칙 읽기 모드</span>':'<span class="live">AI 준비됨 · 첫 요청을 보내면 연결돼요</span>';
   const chat=`<section class="chatbox"><div class="chead"><h3>① AI에게 시뮬레이터 설명하기</h3>${aiBadge}</div>
    <div class="chatlog" aria-live="polite">${st.chat.length?st.chat.map(m=>`<div class="msg ${m.who}"><div class="bub">${esc(m.text)}${m.diff?`<ul class="diff">${m.diff.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}</div></div>`).join(''):`<div class="muted" style="padding:8px">아직 대화가 없어요. 우리가 만들고 싶은 시뮬레이터를 말로 설명해 보세요. 1~3단계에서 찾은 요소를 떠올리며, 무엇을 넣고, 무엇을 바꿔 보고, 무엇을 결과로 볼지 말해 주세요.</div>`}${st.vcBusy?'<div class="msg ai"><div class="bub">설계도를 만드는 중…</div></div>':''}</div>
    <form id="vcForm" class="vcform"><textarea id="vcIn" maxlength="400" placeholder="예: 정문이랑 언덕에서 염화나트륨과 모래를 비교하는 시뮬레이터를 만들어 줘" ${st.vcBusy?'disabled':''}></textarea><button class="btn pri" ${st.vcBusy?'disabled':''}>보내기</button></form>

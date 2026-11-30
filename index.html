@@ -191,6 +191,12 @@ body.pre header.top,body.pre main{display:none}body:not(.pre) #entry{display:non
 .mbox li.ok{background:#2f9e6a1a;color:var(--ok)}.mbox li.no{background:#d645451a;color:var(--red)}
 .rtag{display:inline-block;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700;vertical-align:1px}
 @media(max-width:900px){.roles,.rdetail{grid-template-columns:1fr}}
+.msg.sys{justify-content:center}.msg.sys .bub{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:13px;padding:4px 10px}
+.demos{display:grid;gap:6px;margin-top:8px}.demo{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:44px}
+.demo b{display:block;font-size:13px;color:var(--deep)}.demo span{font-size:14px}
+.evalbox{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px 16px;margin-top:18px}.evalbox h3{font-size:18px;margin:0}
+.evalbox ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.evalbox li{border-radius:10px;padding:6px 10px;font-size:14px;background:var(--bg)}
+.evalbox li.ok{background:#2f9e6a1a;color:var(--ok)}.evalbox li span,.evalbox li q{display:block;font-size:13px;color:var(--muted)}
 @media(max-width:900px){.cols,.places,.summary,.main,.simtop{grid-template-columns:1fr}}
 @media(max-width:600px){table{font-size:13px}}
 </style>
@@ -291,7 +297,7 @@ const fresh=()=>({room:'',members:['','','',''],entered:false,team:'',step:1,f:{
 let st=fresh(),loading=false;
 try{const s=JSON.parse(localStorage.getItem('snowsite1')||'null');if(s&&s.f&&s.obs)st=Object.assign(fresh(),s)}catch(e){}
 while(st.plans.length<3)st.plans.push(null);st.vcBusy=false;if(!Array.isArray(st.chat))st.chat=[];if(st.cfg&&!st.cfg.spec){st.cfg=null;st.verified=false}if(!Array.isArray(st.members))st.members=['','','',''];
-const QP=new URLSearchParams(location.search),QROOM=(QP.get('반')||QP.get('room')||'').trim().slice(0,20);
+const QP=new URLSearchParams(location.search),TEACHER_MODE=QP.has('교사')||QP.has('teacher'),QROOM=(QP.get('반')||QP.get('room')||'').trim().slice(0,20);
 if(QROOM&&QROOM!==st.room){st.room=QROOM;st.entered=false}if(st.step>5)st.step=5;
 const store=()=>{try{localStorage.setItem('snowsite1',JSON.stringify(st))}catch(e){}};
 const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
@@ -440,7 +446,7 @@ async function fbReady(){
 async function askAI(text){
   if(!AIM){const base='https://www.gstatic.com/firebasejs/12.19.0/';const [app,ai]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-ai.js')]);
     const a=app.getApps().find(x=>x.name==='ai')||app.initializeApp(AI_CONFIG,'ai');AIM={ai,inst:ai.getAI(a,{backend:new ai.GoogleAIBackend()}),i:0}}
-  const hist=st.chat.slice(-6).map(m=>`${m.who==='me'?'학생':'도우미'}: ${m.text}`).join('\n');
+  const hist=st.chat.filter(m=>m.who!=='sys').slice(-6).map(m=>`${m.who==='me'?'학생':'도우미'}: ${m.text}`).join('\n');
   const prompt=JSON.stringify({현재설계도:st.spec||EMPTY_SPEC,최근대화:hist,이번요청:text});
   let lastErr;
   for(;AIM.i<AI_MODELS.length;AIM.i++){
@@ -476,6 +482,7 @@ function runCheck(){
   out.push({name:'녹지 옆에서 염화물을 쓰면 경고가 떠요',ok:S.useGreen,hint:'환경 쪽 경고가 빠졌어요.'});
   out.push({name:'녹은 정도·재료비·예산·염화 이온량이 화면에 보여요',ok:['melt','cost','budget','chloride'].every(k=>S.show.includes(k)),hint:'안전·경제·환경을 판단할 결과 중 빠진 것이 있어요.'});
   st.check=out;st.verified=out.every(x=>x.ok);
+  st.chat.push({who:'sys',text:`기준값 검증: ${out.filter(x=>x.ok).length} / ${out.length} 통과`,pass:st.verified,miss:out.filter(x=>!x.ok).map(x=>x.name)});
   if(st.verified){st.cfg=Object.assign(curCfg(),{spec:JSON.parse(JSON.stringify(S))});toast('검증 통과! 방안 비교와 3차시가 열렸어요.')}
   render();
 }
@@ -506,6 +513,35 @@ function simBlock(S,withRole){
   }else if(S)simHtml='<div class="empty" style="margin-top:20px">설계도에 장소가 없어서 시뮬레이터를 그릴 수 없어요. 어떤 장소를 넣을지 AI에게 말해 보세요.</div>';
   return simHtml;
 }
+/* ---- 교사용 예시 프롬프트 (주소 끝에 ?교사 를 붙이면 보임) ---- */
+const DEMO_PROMPTS=[
+ ['처음 만들기','정문, 언덕, 산책길 세 곳에서 제설제를 골라 결과를 비교하는 시뮬레이터를 만들어 줘.'],
+ ['선택지 넣기','제설제는 염화나트륨, 염화칼슘, 모래, 아무것도 안 뿌리는 경우 중에서 고를 수 있게 해 줘. 사용량도 적게·보통·많이 중에서 고를 수 있게 해 줘.'],
+ ['관계(규칙) 넣기','만약 그늘진 곳이면 노면 온도가 더 낮아지게 해 줘. 그리고 눈이 많이 쌓이면 제설제가 더 많이 필요하게 해 줘.'],
+ ['결과 정하기','녹지 옆에서 염화물 제설제를 쓰면 경고를 띄워 줘. 결과로 녹은 정도, 재료비, 예산, 염화 이온량을 보여 줘.'],
+ ['검증 후 고치기','검증해 보니 산책길 노면 온도가 −8℃로 나와. 우리가 관찰한 대로 그늘 때문에 더 춥게 고쳐 줘.'],
+ ['빼기','모래는 빼 줘.'],
+ ['한 번에 (시간 부족할 때)','정문, 언덕, 산책길에서 염화나트륨, 염화칼슘, 모래, 무처리를 비교하고 사용량을 적게·보통·많이로 고르게 해 줘. 그늘진 곳은 더 춥게, 눈이 많으면 더 많이 필요하게, 녹지 옆 염화물은 경고하게 해 줘. 녹은 정도, 재료비, 예산, 염화 이온량을 보여 줘.']];
+function demoBox(){return TEACHER_MODE?`<details class="tips" open><summary>교사용 예시 프롬프트 (시연용 · 누르면 입력창에 들어가요)</summary><div class="demos">${DEMO_PROMPTS.map(([k,t],i)=>`<button type="button" class="demo" data-demo="${i}"><b>${k}</b><span>${esc(t)}</span></button>`).join('')}</div></details>`:''}
+/* ---- 프롬프트 돌아보기 (자동 점검) ---- */
+const VARS=/그늘|온도|눈|적설|녹지|나무|경사|통행|사용량|양/;
+function promptEval(){
+  const me=st.chat.map((m,i)=>({...m,i})).filter(m=>m.who==='me');if(!me.length)return null;
+  const find=f=>me.find(m=>f(m.text));
+  const objs=t=>[/정문|언덕|산책/,/염화|nacl|cacl|소금|모래|무처리|안\s*뿌/i,/사용량|적게|보통|많이/].filter(r=>r.test(t)).length;
+  const failIdx=st.chat.findIndex(m=>m.who==='sys'&&m.pass===false);
+  const crit=[
+   {name:'무엇을 넣을지 구체적으로 말했어요',tip:'장소·제설제·사용량 중 두 가지 이상을 이름으로 말해요.',m:find(t=>objs(t)>=2)},
+   {name:'조건과 결과의 관계를 말했어요',tip:'"만약 ~라면 ~하게 해 줘"처럼 변수 사이의 관계를 말해요.',m:find(t=>/(만약|이면|라면|하면|일수록|할수록|때는|때\s)/.test(t)&&VARS.test(t))},
+   {name:'보고 싶은 결과를 정했어요',tip:'녹은 정도, 재료비, 예산, 염화 이온량처럼 확인할 결과를 말해요.',m:find(t=>/(보여|표시|나타내|결과)/.test(t)&&/(녹|비용|재료비|예산|염화|돈|가격)/.test(t))},
+   {name:'검증 결과를 근거로 구체적으로 고쳤어요',tip:'✗ 항목을 보고 "○○가 이상해, ~하게 고쳐 줘"처럼 무엇이 왜 틀렸는지 말해요.',m:failIdx<0?null:me.find(m=>m.i>failIdx&&(VARS.test(m.text)||/\d|℃|%/.test(m.text)))},
+   {name:'여러 번 나누어 다듬었어요',tip:'한 번에 끝내기보다 만들고, 확인하고, 고치는 과정을 거쳐요.',m:me.length>=3?me[2]:null}];
+  return {crit,turns:me.length,checks:st.chat.filter(m=>m.who==='sys').length};
+}
+function evalBox(){const e=promptEval();if(!e)return '';const n=e.crit.filter(c=>c.m).length;
+  return `<section class="evalbox"><div class="chead"><h3>④ 우리 프롬프트 돌아보기</h3><span class="live">${n} / ${e.crit.length} · 요청 ${e.turns}번 · 검증 ${e.checks}번</span></div>
+   <ul>${e.crit.map(c=>`<li class="${c.m?'ok':'no'}"><b>${c.m?'✓':'·'} ${esc(c.name)}</b>${c.m?`<q>${esc(c.m.text.slice(0,70))}${c.m.text.length>70?'…':''}</q>`:`<span>${esc(c.tip)}</span>`}</li>`).join('')}</ul>
+   <p class="note">우리가 보낸 문장을 사이트가 정해진 기준으로 자동 점검한 결과예요. 선생님 평가에 참고 자료로 쓰여요.</p></section>`}
 function renderSim(){
   const el=$('sim');
   if(!obsDone()){const miss=PLACES.filter(p=>OBS.some(([k])=>!st.obs[p.id][k])).map(p=>p.name);
@@ -517,7 +553,7 @@ function renderSim(){
   const chat=`<section class="chatbox"><div class="chead"><h3>① AI에게 시뮬레이터 설명하기</h3>${aiBadge}</div>
    <div class="chatlog" aria-live="polite">${st.chat.length?st.chat.map(m=>`<div class="msg ${m.who}"><div class="bub">${esc(m.text)}${m.diff?`<ul class="diff">${m.diff.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}</div></div>`).join(''):`<div class="muted" style="padding:8px">아직 대화가 없어요. 우리가 만들고 싶은 시뮬레이터를 말로 설명해 보세요. 1~3단계에서 찾은 요소를 떠올리며, 무엇을 넣고, 무엇을 바꿔 보고, 무엇을 결과로 볼지 말해 주세요.</div>`}${st.vcBusy?'<div class="msg ai"><div class="bub">설계도를 만드는 중…</div></div>':''}</div>
    <form id="vcForm" class="vcform"><textarea id="vcIn" maxlength="400" placeholder="예: 정문이랑 언덕에서 염화나트륨과 모래를 비교하는 시뮬레이터를 만들어 줘" ${st.vcBusy?'disabled':''}></textarea><button class="btn pri" ${st.vcBusy?'disabled':''}>보내기</button></form>
-   <details class="tips"><summary>어떻게 말하면 좋을까요?</summary><ul><li>무엇을 넣을지: 장소, 제설제, 사용량</li><li>어떤 관계가 있는지: "만약 ~라면 ~하게 해 줘"</li><li>무엇을 볼지: 결과로 보여줄 것</li><li>고칠 때: "○○가 이상해, ~하게 고쳐 줘", "○○는 빼 줘"</li></ul></details></section>`;
+   ${demoBox()}<details class="tips"><summary>어떻게 말하면 좋을까요?</summary><ul><li>무엇을 넣을지: 장소, 제설제, 사용량</li><li>어떤 관계가 있는지: "만약 ~라면 ~하게 해 줘"</li><li>무엇을 볼지: 결과로 보여줄 것</li><li>고칠 때: "○○가 이상해, ~하게 고쳐 줘", "○○는 빼 줘"</li></ul></details></section>`;
   const specbox=`<section class="specbox"><h3>② 지금 설계도</h3><ul class="spec">${specItems(S).map(([k,v,on])=>`<li class="${on?'on':''}"><b>${k}</b><span>${esc(v)}</span></li>`).join('')}</ul>
    <button class="btn pri" id="verify" ${S?'':'disabled'} style="width:100%;margin-top:10px">③ 기준값으로 검증하기</button>
    ${st.check?`<ul class="checks">${st.check.map(c=>`<li class="${c.ok?'ok':'no'}"><b>${c.ok?'✓':'✗'} ${esc(c.name)}</b>${c.ref?`<span>기준 ${esc(c.ref)} · 우리 시뮬레이터 ${esc(c.mine)}</span>`:''}${c.ok?'':`<span>${esc(c.hint)}</span>`}</li>`).join('')}</ul>
@@ -525,7 +561,7 @@ function renderSim(){
   const simHtml=simBlock(S);
   const after=st.verified?`<div class="okbox">✓ 기준값 검증을 통과했어요. 3차시에는 5단계에서 모둠 역할을 정하고, 이 시뮬레이터로 역할에 맞는 계획을 세워요.</div><div style="margin-top:12px"><button class="btn pri" data-go="5">5단계 역할·계획으로 →</button></div>`
    :(S?'<div class="lockbox">🔒 기준값 검증을 통과하면 3차시(역할·계획, 공유 보드)가 열려요.</div>':'');
-  el.innerHTML=sum+`<div class="vc">${chat}${specbox}</div>`+simHtml+after+`<details><summary>ⓘ 이 시뮬레이터가 알려주는 것과 알려주지 못하는 것</summary><ul>
+  el.innerHTML=sum+`<div class="vc">${chat}${specbox}</div>`+evalBox()+simHtml+after+`<details><summary>ⓘ 이 시뮬레이터가 알려주는 것과 알려주지 못하는 것</summary><ul>
    <li><b>AI가 정하는 것:</b> 어떤 장소·제설제·사용량을 넣을지, 그늘·눈의 양·녹지를 반영할지, 어떤 결과를 보여줄지(설계도). AI가 숫자를 정하지는 않아요.</li>
    <li><b>사이트가 정해 둔 값:</b> 예보(노면 −8℃, 눈 5cm), 그늘(조금 −1℃ · 많음 −2℃), 작용 한계(NaCl 약 −9℃, CaCl₂ 약 −25℃), 단가, 면적, 예산.</li>
    <li><b>녹은 정도:</b> 온도별 효과 × (뿌린 양 ÷ 필요한 양). 재료비·염화 이온: 면적 × 사용량 × 단가, 제설제 질량 × 염화 이온 비율(NaCl 60.7%, CaCl₂ 63.9%).</li>
@@ -757,6 +793,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.del){const[c,i]=b.dataset.del.split(':');st.f[c].splice(+i,1);render()}
   else if(b.dataset.obs){const[p,k]=b.dataset.obs.split(':');st.obs[p][k]=b.dataset.v;render()}
   else if(b.id==='verify'){runCheck()}
+  else if(b.dataset.demo!=null){const t=$('vcIn');t.value=DEMO_PROMPTS[+b.dataset.demo][1];t.focus()}
   else if(b.dataset.role){st.role=b.dataset.role;render()}
   else if(b.dataset.k){st.pick[st.sel][b.dataset.k]=b.dataset.v;render()}
   else if(b.dataset.slot){st.plans[+b.dataset.slot]=JSON.parse(JSON.stringify(st.pick));render()}

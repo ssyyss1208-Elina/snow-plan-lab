@@ -496,7 +496,7 @@ function simBlock(S,withRole){
     simHtml=`<h3 style="margin:28px 0 10px">${withRole?'우리 모둠 시뮬레이터로 역할에 맞는 계획 세우기':'우리 모둠이 만든 시뮬레이터'}</h3>
     <div class="simtop"><div><div class="mission">${esc(st.team||'우리')} 모둠 · 예산 20,000원으로 정문·언덕·산책길을 어떻게 관리할까요?</div><div class="fc"><span>내일 아침 예보</span><span>노면 −8℃</span><span>눈 5cm</span></div></div>
      ${sc('budget')?`<div class="budget"><div class="lab"><span>사용한 재료비</span><b>${won(R.cost)} / ${won(BUDGET)}</b></div><div class="bar ${over?'over':''}"><span style="width:${Math.min(100,R.cost/BUDGET*100)}%"></span></div><div class="msg">${over?`예산을 ${won(R.cost-BUDGET)} 넘었어요.`:`남은 예산 ${won(BUDGET-R.cost)}`}</div></div>`:'<div class="muted">예산 막대 없음</div>'}</div>
-    ${role?missionBox(role,R,cfg):''}<div class="main"><section class="map"><svg viewBox="0 0 600 470" role="img" aria-label="학교와 장소 배치도">${MAPBASE}${treesFor(cfg)}${R.r.map(x=>{const p=x.p,sel=st.sel===p.id,dShade=S.useShade?SHADE[p.shade]:0;
+    <div class="main"><section class="map"><svg viewBox="0 0 600 470" role="img" aria-label="학교와 장소 배치도">${MAPBASE}${treesFor(cfg)}${R.r.map(x=>{const p=x.p,sel=st.sel===p.id,dShade=S.useShade?SHADE[p.shade]:0;
        const facts=[`경사 ${p.slope}`,`통행 ${p.traffic}`,`녹지 ${p.green}`,`그늘 ${p.shade}${dShade?`(노면 ${dShade}℃)`:''}`];
        return `<g class="spot" data-sel="${p.id}" tabindex="0" role="button" aria-label="${p.name} 선택">${sel?`<circle cx="${p.x}" cy="${p.y}" r="38" fill="none" stroke="var(--ink)" stroke-width="3"/>`:''}${dShade?`<circle cx="${p.x}" cy="${p.y}" r="44" fill="#00000018"/>`:''}
         <circle cx="${p.x}" cy="${p.y}" r="30" fill="${x.fill}" stroke="var(--bg)" stroke-width="4"/>
@@ -573,7 +573,6 @@ function cmpTable(){
   if(!st.plans.some(Boolean))return `<div class="empty">시뮬레이터에서 방안을 만든 뒤 저장 버튼을 누르면 최대 세 방안을 나란히 비교할 수 있어요.</div>`;
   const P=st.plans.map(p=>p&&calc(p,st.cfg)),cell=(R,f)=>R?f(R):'<span style="color:var(--muted)">저장 안 됨</span>';
   const rows=PLACES.map((p,i)=>[p.name,R=>{const x=R.r[i];return `<span class="dot" style="background:${x.col};margin-right:6px"></span>${choice(x)} · <b>${x.label}</b>${x.env?`<br><span style="color:var(--warn);font-size:13px">${x.env}</span>`:''}`}]);
-  const rl=ROLES.find(r=>r.id===st.role);if(rl)rows.push([`${rl.name} 미션`,R=>{const m=missions(rl,R,st.cfg);return `${m.filter(x=>x.ok).length} / ${m.length} 달성`},1]);
   rows.push(['재료비',R=>won(R.cost)+(R.cost>BUDGET?' <span style="color:var(--red)">(초과)</span>':''),1],['염화 이온',R=>R.cl.toFixed(1)+'kg',1]);
   const saved=st.plans.map((p,i)=>p?[String(i),`방안 ${i+1}`]:null).filter(Boolean);
   return `<div class="scroll"><table><thead><tr><th>장소</th>${P.map((R,i)=>`<th>방안 ${i+1}${st.final===i?' ★ 채택':''}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,f,n])=>`<tr><th scope="row">${k}</th>${P.map((R,i)=>`<td class="${n?'n':''}" style="${st.final===i?'background:var(--ice)':''}">${cell(R,f)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -737,7 +736,7 @@ function renderRole(){
   if(role){
     h+=`<div class="rdetail" style="--rc:${role.c}"><div><div class="muted">우리는 이 사람들을 대표해요</div><p>${role.who}</p><div class="muted">우리의 목표</div><p>${role.goal}</p><div class="muted">핵심 질문</div><p class="rq">${role.q}</p><p class="note">함께 읽을 자료: ${role.sheet}</p></div>
       <div><label for="pledge"><b>② 역할 선언문</b> <span class="muted">읽기자료를 읽고 우리 모둠의 입장을 한 문장으로 정리해요</span></label><textarea id="pledge" maxlength="200" placeholder="우리는 ${role.name}의 입장에서 ___을(를) 가장 중요하게 생각합니다. 왜냐하면 ___">${esc(st.pledge||'')}</textarea></div></div>`;
-    h+=`<h3 style="margin:28px 0 4px">③ 시뮬레이터로 역할에 맞는 방안 만들기</h3><p class="note" style="margin:0">제설제와 사용량을 바꾸며 미션을 확인하고, 마음에 드는 방안을 저장해 비교해요.</p>`+simBlock(st.cfg.spec,true);
+    h+=`<h3 style="margin:28px 0 4px">③ 시뮬레이터로 역할에 맞는 방안 만들기</h3><p class="note" style="margin:0">우리 역할의 목표와 읽기자료를 떠올리며 제설제와 사용량을 바꿔 보고, 방안을 저장해 비교해요.</p>`+simBlock(st.cfg.spec,true);
     h+=`<div class="save"><button class="btn pri" data-slot="0">방안 1로 저장</button><button class="btn pri" data-slot="1">방안 2로 저장</button><button class="btn pri" data-slot="2">방안 3으로 저장</button><button class="btn" id="clearPlans">저장한 방안 지우기</button></div>${cmpTable()}`;
   }
   el.innerHTML=h;if(role)startSnow();

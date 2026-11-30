@@ -179,6 +179,18 @@ body.pre header.top,body.pre main{display:none}body:not(.pre) #entry{display:non
 .okbox{margin-top:24px;border-radius:12px;padding:12px 16px;background:#2f9e6a1a;color:var(--ok);font-weight:700}
 .lockbox{margin-top:24px;border-radius:12px;padding:12px 16px;border:1.5px dashed var(--line);color:var(--muted);font-weight:600}
 @media(max-width:900px){.vc{grid-template-columns:1fr}}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rcard{text-align:left;border:2px solid var(--line);border-top:8px solid var(--rc);border-radius:14px;background:var(--card);padding:14px;min-height:96px}
+.rcard b{display:block;font-size:19px;color:var(--rc)}.rcard span{font-size:14px;color:var(--muted)}
+.rcard.on{border-color:var(--rc);box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 25%,transparent)}
+.rdetail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:14px;border-left:6px solid var(--rc);background:var(--card);border-radius:12px;padding:14px 16px}
+.rdetail p{margin:2px 0 10px}.rq{font-weight:700;font-size:17px}
+.mbox{border:2px solid var(--rc);border-radius:14px;padding:10px 14px;margin:0 0 16px;background:var(--card)}
+.mhead{display:flex;justify-content:space-between;gap:8px;color:var(--rc);font-size:16px}
+.mbox ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.mbox li{border-radius:10px;padding:6px 10px;font-size:14px}.mbox li span{display:block;font-size:13px}
+.mbox li.ok{background:#2f9e6a1a;color:var(--ok)}.mbox li.no{background:#d645451a;color:var(--red)}
+.rtag{display:inline-block;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700;vertical-align:1px}
+@media(max-width:900px){.roles,.rdetail{grid-template-columns:1fr}}
 @media(max-width:900px){.cols,.places,.summary,.main,.simtop{grid-template-columns:1fr}}
 @media(max-width:600px){table{font-size:13px}}
 </style>
@@ -227,18 +239,24 @@ body.pre header.top,body.pre main{display:none}body:not(.pre) #entry{display:non
   </section>
 
   <section class="step" id="s5">
-    <h2>5. 우리 반 공유 보드</h2>
-    <p class="lead">4단계에서 고른 최종 채택안이 포스트잇에 자동으로 담겨요. 우리는 <b>왜 그렇게 정했는지 근거</b>만 적어 붙이면 돼요. 다른 모둠의 계획에는 좋아요와 피드백을 남겨요. 지도의 빈 곳을 누르면 그 자리에 붙고, 내 포스트잇은 끌어서 옮길 수 있어요.</p>
+    <h2>5. 역할·계획</h2>
+    <p class="lead">우리 모둠의 역할(학생 및 학부모 / 환경운동가 / 예산관리자)에 이입해서, 읽기자료와 시뮬레이터 결과를 근거로 제설 계획을 세워요.</p>
+    <div id="rolebox"></div>
+  </section>
+
+  <section class="step" id="s6">
+    <h2>6. 우리 반 공유 보드</h2>
+    <p class="lead">5단계에서 고른 최종 채택안이 포스트잇에 자동으로 담겨요. 우리는 <b>왜 그렇게 정했는지 근거</b>만 적어 붙이면 돼요. 다른 모둠의 계획에는 좋아요와 피드백을 남겨요. 지도의 빈 곳을 누르면 그 자리에 붙고, 내 포스트잇은 끌어서 옮길 수 있어요.</p>
     <div id="board"></div>
   </section>
   <div class="navbtns"><button class="btn" id="prev">← 이전 단계</button><button class="btn pri" id="next">다음 단계 →</button></div>
-  <p class="note" style="margin-top:20px">1~4단계 입력은 이 기기의 브라우저에 저장되고, 5단계 공유 보드는 반 전체가 실시간으로 함께 봐요. 장소 그림은 실제 사진으로 바꿀 자리예요. 모든 수치는 수업용 가정값이에요. <button class="btn" id="reset" style="margin-left:6px">처음부터 다시</button></p>
+  <p class="note" style="margin-top:20px">1~5단계 입력은 이 기기의 브라우저에 저장되고, 6단계 공유 보드는 반 전체가 실시간으로 함께 봐요. 장소 그림은 실제 사진으로 바꿀 자리예요. 모든 수치는 수업용 가정값이에요. <button class="btn" id="reset" style="margin-left:6px">처음부터 다시</button></p>
 </div></main>
 <div class="ov" id="ovNew" role="dialog" aria-modal="true" aria-labelledby="nTitle"><form class="modal" id="newForm">
   <h3 id="nTitle">새 포스트잇 붙이기</h3>
   <div class="row2"><div><label for="nAuthor">작성자</label><select id="nAuthor" required></select></div><div><label for="nTeam">모둠</label><input type="text" id="nTeam" maxlength="20" readonly></div></div>
   <label>장소</label><div class="seg" id="nZone"></div>
-  <label>우리 모둠 최종 채택안 <span class="muted">(4단계에서 자동으로 가져와요)</span></label><div id="nPlan" class="dnote"></div>
+  <label>우리 모둠 최종 채택안 <span class="muted">(5단계에서 자동으로 가져와요)</span></label><div id="nPlan" class="dnote"></div>
   <label for="nContent">왜 이렇게 정했나요? (근거)</label><textarea id="nContent" maxlength="300" required placeholder="예: 산책길은 등굣길 지름길이라 사람이 많지만 녹지 옆이라…"></textarea>
   <div class="mact"><span></span><span><button type="button" class="btn" data-close>취소</button> <button class="btn pri">붙이기</button></span></div>
 </form></div>
@@ -249,7 +267,7 @@ body.pre header.top,body.pre main{display:none}body:not(.pre) #entry{display:non
 {
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STEPS=[['기준 세우기','2차시'],['핵심 요소','2차시'],['장소 관찰','2차시'],['시뮬레이터 만들기','2차시'],['공유 보드','3차시']];
+const STEPS=[['기준 세우기','2차시'],['핵심 요소','2차시'],['장소 관찰','2차시'],['시뮬레이터 만들기','2차시'],['역할·계획','3차시'],['공유 보드','3차시']];
 const CRIT=[{id:'safe',name:'안전성',c:'var(--safe)',q:'사람들이 안전하게 다니려면?'},{id:'env',name:'환경성',c:'var(--env)',q:'주변 환경에 주는 영향은?'},{id:'eco',name:'경제성',c:'var(--eco)',q:'비용과 자원은?'}];
 const KEYS=[
   {name:'경사',crit:['safe'],kw:['경사','언덕','비탈','기울','오르막','내리막']},
@@ -269,7 +287,7 @@ const AMT={low:{name:'적게',g:10},mid:{name:'보통',g:20},high:{name:'많이'
 const SHADE={없음:0,조금:-1,많음:-2};
 const blankObs=()=>({slope:'',traffic:'',shade:'',green:'',memo:''});
 const fresh=()=>({room:'',members:['','','',''],entered:false,team:'',step:1,f:{safe:[],env:[],eco:[]},obs:{gate:blankObs(),hill:blankObs(),walk:blankObs()},cfg:null,sel:'gate',
-  pick:{gate:{m:'none',a:'mid'},hill:{m:'none',a:'mid'},walk:{m:'none',a:'mid'}},plans:[null,null,null],final:null,chat:[],spec:null,verified:false,check:null,vcBusy:false});
+  pick:{gate:{m:'none',a:'mid'},hill:{m:'none',a:'mid'},walk:{m:'none',a:'mid'}},plans:[null,null,null],final:null,chat:[],spec:null,verified:false,check:null,vcBusy:false,role:'',pledge:''});
 let st=fresh(),loading=false;
 try{const s=JSON.parse(localStorage.getItem('snowsite1')||'null');if(s&&s.f&&s.obs)st=Object.assign(fresh(),s)}catch(e){}
 while(st.plans.length<3)st.plans.push(null);st.vcBusy=false;if(!Array.isArray(st.chat))st.chat=[];if(st.cfg&&!st.cfg.spec){st.cfg=null;st.verified=false}if(!Array.isArray(st.members))st.members=['','','',''];
@@ -302,11 +320,11 @@ const ART={
 };
 
 /* ---------- 단계 탭 ---------- */
-function done(i){return i===1?CRIT.every(c=>st.f[c.id].length>0):i===2?st.step>2:i===3?obsDone():i===4?!!st.verified&&st.final!=null:false}
+function done(i){return i===1?CRIT.every(c=>st.f[c.id].length>0):i===2?st.step>2:i===3?obsDone():i===4?!!st.verified:i===5?!!st.role&&st.final!=null:false}
 function renderNav(){
-  $('steps').innerHTML=STEPS.map(([n,c],i)=>`<button data-go="${i+1}" ${st.step===i+1?'aria-current="step"':''} class="${done(i+1)?'done':''}"><small>${i+1}단계 · ${c}</small>${i===4&&!st.verified?'🔒 ':''}${n}</button>`).join('');
+  $('steps').innerHTML=STEPS.map(([n,c],i)=>`<button data-go="${i+1}" ${st.step===i+1?'aria-current="step"':''} class="${done(i+1)?'done':''}"><small>${i+1}단계 · ${c}</small>${(i===4&&!st.verified)||(i===5&&!(st.verified&&st.role&&st.final!=null))?'🔒 ':''}${n}</button>`).join('');
   document.querySelectorAll('section.step').forEach((s,i)=>s.classList.toggle('on',i+1===st.step));
-  $('prev').disabled=st.step===1;$('next').disabled=st.step===5;renderWho();
+  $('prev').disabled=st.step===1;$('next').disabled=st.step===6;renderWho();
 }
 
 /* ---------- 1. 기준 ---------- */
@@ -461,6 +479,33 @@ function runCheck(){
   if(st.verified){st.cfg=Object.assign(curCfg(),{spec:JSON.parse(JSON.stringify(S))});toast('검증 통과! 방안 비교와 3차시가 열렸어요.')}
   render();
 }
+function simBlock(S,withRole){
+  let simHtml='';
+  if(S&&S.places.length){
+    const allowM=S.materials.length?S.materials:['none'];
+    PLACES.forEach(p=>{const k=st.pick[p.id];if(!allowM.includes(k.m))k.m=allowM[0];if(S.amounts.length&&!S.amounts.includes(k.a))k.a=S.amounts[0]});
+    if(!S.places.includes(st.sel))st.sel=S.places[0];
+    const cfg=curCfg(),R=calc(st.pick,cfg,S),over=R.cost>BUDGET,sc=k=>S.show.includes(k);const role=withRole?ROLES.find(r=>r.id===st.role):null;
+    simHtml=`<h3 style="margin:28px 0 10px">${withRole?'우리 모둠 시뮬레이터로 역할에 맞는 계획 세우기':'우리 모둠이 만든 시뮬레이터'}</h3>
+    <div class="simtop"><div><div class="mission">${esc(st.team||'우리')} 모둠 · 예산 20,000원으로 정문·언덕·산책길을 어떻게 관리할까요?</div><div class="fc"><span>내일 아침 예보</span><span>노면 −8℃</span><span>눈 5cm</span></div></div>
+     ${sc('budget')?`<div class="budget"><div class="lab"><span>사용한 재료비</span><b>${won(R.cost)} / ${won(BUDGET)}</b></div><div class="bar ${over?'over':''}"><span style="width:${Math.min(100,R.cost/BUDGET*100)}%"></span></div><div class="msg">${over?`예산을 ${won(R.cost-BUDGET)} 넘었어요.`:`남은 예산 ${won(BUDGET-R.cost)}`}</div></div>`:'<div class="muted">예산 막대 없음</div>'}</div>
+    ${role?missionBox(role,R,cfg):''}<div class="main"><section class="map"><svg viewBox="0 0 600 470" role="img" aria-label="학교와 장소 배치도">${MAPBASE}${treesFor(cfg)}${R.r.map(x=>{const p=x.p,sel=st.sel===p.id,dShade=S.useShade?SHADE[p.shade]:0;
+       const facts=[`경사 ${p.slope}`,`통행 ${p.traffic}`,`녹지 ${p.green}`,`그늘 ${p.shade}${dShade?`(노면 ${dShade}℃)`:''}`];
+       return `<g class="spot" data-sel="${p.id}" tabindex="0" role="button" aria-label="${p.name} 선택">${sel?`<circle cx="${p.x}" cy="${p.y}" r="38" fill="none" stroke="var(--ink)" stroke-width="3"/>`:''}${dShade?`<circle cx="${p.x}" cy="${p.y}" r="44" fill="#00000018"/>`:''}
+        <circle cx="${p.x}" cy="${p.y}" r="30" fill="${x.fill}" stroke="var(--bg)" stroke-width="4"/>
+        <text x="${p.x}" y="${p.y-2}" text-anchor="middle" font-size="${p.name.length>2?13:15}" font-weight="700" fill="#fff" stroke="#0006" stroke-width="2.5" paint-order="stroke">${p.name}</text>
+        <text x="${p.x}" y="${p.y+15}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="#0006" stroke-width="2.5" paint-order="stroke">${x.pct}</text></g>
+        <g font-size="13" fill="var(--ink)"><text x="${p.lx}" y="${p.ly}" font-weight="700" fill="${x.col}">● ${x.sh}</text>${facts.map((f,i)=>`<text x="${p.lx}" y="${p.ly+18*(i+1)}">${f}</text>`).join('')}</g>`}).join('')}<g class="snowfx" id="snowfx"></g></svg>
+     <div class="legend">${sc('melt')?'<span>녹은 정도</span><span class="grad">0%<b></b>100%</span>':''}<span><i style="background:#b08850"></i>모래만 뿌림</span><span>· 장소를 누르면 선택돼요</span></div></section>
+    <section class="panel"><div class="tabs" role="tablist" style="grid-template-columns:repeat(${R.r.length},minmax(0,1fr))">${R.r.map(x=>`<button role="tab" data-sel="${x.p.id}" aria-selected="${st.sel===x.p.id}"><span class="dot" style="background:${x.col}"></span>${x.p.name}</button>`).join('')}</div>
+     ${(()=>{const x=R.r.find(y=>y.p.id===st.sel);return `<div class="pbody"><h3>${x.p.name}</h3>${x.p.memo?`<div class="memo"><b>우리 모둠 메모</b>${esc(x.p.memo)}</div>`:''}
+      <div class="q"><span>제설제</span>${seg('data-k="m"',allowM.map(k=>[k,MAT[k].name]),x.c.m)}</div>
+      ${S.amounts.length?`<div class="q"><span>사용량</span>${seg('data-k="a"',S.amounts.map(k=>[k,`${AMT[k].name} ${AMT[k].g}g/㎡`]),x.c.a,x.c.m==='none')}</div>`:''}
+      <div class="res" style="border-left-color:${x.col}" aria-live="polite"><span class="st">${x.label}</span><span class="sub">${x.why}</span>${sc('cost')||sc('chloride')?`<span class="sub">${sc('cost')?`재료비 ${won(x.cost)}`:''}${sc('chloride')&&x.cl>0?` · 염화 이온 ${x.cl.toFixed(1)}kg`:''}</span>`:''}${x.env?`<span class="env">${x.env}</span>`:''}</div></div>`})()}
+     <ul class="all">${R.r.map(y=>`<li><span class="dot" style="background:${y.col}"></span><b>${y.p.name}</b><span>${choice(y)}</span><span class="n">${sc('cost')?won(y.cost):''}</span></li>`).join('')}${sc('cost')||sc('chloride')?`<li><span></span><b>합계</b><span>${sc('chloride')?`염화 이온 ${R.cl.toFixed(1)}kg`:''}</span><span class="n" style="font-weight:700">${sc('cost')?won(R.cost):''}</span></li>`:''}</ul></section></div>`;
+  }else if(S)simHtml='<div class="empty" style="margin-top:20px">설계도에 장소가 없어서 시뮬레이터를 그릴 수 없어요. 어떤 장소를 넣을지 AI에게 말해 보세요.</div>';
+  return simHtml;
+}
 function renderSim(){
   const el=$('sim');
   if(!obsDone()){const miss=PLACES.filter(p=>OBS.some(([k])=>!st.obs[p.id][k])).map(p=>p.name);
@@ -476,34 +521,10 @@ function renderSim(){
   const specbox=`<section class="specbox"><h3>② 지금 설계도</h3><ul class="spec">${specItems(S).map(([k,v,on])=>`<li class="${on?'on':''}"><b>${k}</b><span>${esc(v)}</span></li>`).join('')}</ul>
    <button class="btn pri" id="verify" ${S?'':'disabled'} style="width:100%;margin-top:10px">③ 기준값으로 검증하기</button>
    ${st.check?`<ul class="checks">${st.check.map(c=>`<li class="${c.ok?'ok':'no'}"><b>${c.ok?'✓':'✗'} ${esc(c.name)}</b>${c.ref?`<span>기준 ${esc(c.ref)} · 우리 시뮬레이터 ${esc(c.mine)}</span>`:''}${c.ok?'':`<span>${esc(c.hint)}</span>`}</li>`).join('')}</ul>
-   <p class="note">${st.verified?'모두 통과했어요. 아래에서 방안을 비교해 보세요.':'✗ 항목을 AI에게 다시 설명해서 고친 뒤, 다시 검증하세요.'}</p>`:'<p class="note">교사가 정한 기준값과 우리 시뮬레이터의 결과를 비교해요. 모두 통과해야 3차시가 열려요.</p>'}</section>`;
-  let simHtml='';
-  if(S&&S.places.length){
-    const allowM=S.materials.length?S.materials:['none'];
-    PLACES.forEach(p=>{const k=st.pick[p.id];if(!allowM.includes(k.m))k.m=allowM[0];if(S.amounts.length&&!S.amounts.includes(k.a))k.a=S.amounts[0]});
-    if(!S.places.includes(st.sel))st.sel=S.places[0];
-    const cfg=curCfg(),R=calc(st.pick,cfg,S),over=R.cost>BUDGET,sc=k=>S.show.includes(k);
-    simHtml=`<h3 style="margin:28px 0 10px">우리 모둠이 만든 시뮬레이터</h3>
-    <div class="simtop"><div><div class="mission">${esc(st.team||'우리')} 모둠 · 예산 20,000원으로 정문·언덕·산책길을 어떻게 관리할까요?</div><div class="fc"><span>내일 아침 예보</span><span>노면 −8℃</span><span>눈 5cm</span></div></div>
-     ${sc('budget')?`<div class="budget"><div class="lab"><span>사용한 재료비</span><b>${won(R.cost)} / ${won(BUDGET)}</b></div><div class="bar ${over?'over':''}"><span style="width:${Math.min(100,R.cost/BUDGET*100)}%"></span></div><div class="msg">${over?`예산을 ${won(R.cost-BUDGET)} 넘었어요.`:`남은 예산 ${won(BUDGET-R.cost)}`}</div></div>`:'<div class="muted">예산 막대 없음</div>'}</div>
-    <div class="main"><section class="map"><svg viewBox="0 0 600 470" role="img" aria-label="학교와 장소 배치도">${MAPBASE}${treesFor(cfg)}${R.r.map(x=>{const p=x.p,sel=st.sel===p.id,dShade=S.useShade?SHADE[p.shade]:0;
-       const facts=[`경사 ${p.slope}`,`통행 ${p.traffic}`,`녹지 ${p.green}`,`그늘 ${p.shade}${dShade?`(노면 ${dShade}℃)`:''}`];
-       return `<g class="spot" data-sel="${p.id}" tabindex="0" role="button" aria-label="${p.name} 선택">${sel?`<circle cx="${p.x}" cy="${p.y}" r="38" fill="none" stroke="var(--ink)" stroke-width="3"/>`:''}${dShade?`<circle cx="${p.x}" cy="${p.y}" r="44" fill="#00000018"/>`:''}
-        <circle cx="${p.x}" cy="${p.y}" r="30" fill="${x.fill}" stroke="var(--bg)" stroke-width="4"/>
-        <text x="${p.x}" y="${p.y-2}" text-anchor="middle" font-size="${p.name.length>2?13:15}" font-weight="700" fill="#fff" stroke="#0006" stroke-width="2.5" paint-order="stroke">${p.name}</text>
-        <text x="${p.x}" y="${p.y+15}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="#0006" stroke-width="2.5" paint-order="stroke">${x.pct}</text></g>
-        <g font-size="13" fill="var(--ink)"><text x="${p.lx}" y="${p.ly}" font-weight="700" fill="${x.col}">● ${x.sh}</text>${facts.map((f,i)=>`<text x="${p.lx}" y="${p.ly+18*(i+1)}">${f}</text>`).join('')}</g>`}).join('')}<g class="snowfx" id="snowfx"></g></svg>
-     <div class="legend">${sc('melt')?'<span>녹은 정도</span><span class="grad">0%<b></b>100%</span>':''}<span><i style="background:#b08850"></i>모래만 뿌림</span><span>· 장소를 누르면 선택돼요</span></div></section>
-    <section class="panel"><div class="tabs" role="tablist" style="grid-template-columns:repeat(${R.r.length},minmax(0,1fr))">${R.r.map(x=>`<button role="tab" data-sel="${x.p.id}" aria-selected="${st.sel===x.p.id}"><span class="dot" style="background:${x.col}"></span>${x.p.name}</button>`).join('')}</div>
-     ${(()=>{const x=R.r.find(y=>y.p.id===st.sel);return `<div class="pbody"><h3>${x.p.name}</h3>${x.p.memo?`<div class="memo"><b>우리 모둠 메모</b>${esc(x.p.memo)}</div>`:''}
-      <div class="q"><span>제설제</span>${seg('data-k="m"',allowM.map(k=>[k,MAT[k].name]),x.c.m)}</div>
-      ${S.amounts.length?`<div class="q"><span>사용량</span>${seg('data-k="a"',S.amounts.map(k=>[k,`${AMT[k].name} ${AMT[k].g}g/㎡`]),x.c.a,x.c.m==='none')}</div>`:''}
-      <div class="res" style="border-left-color:${x.col}" aria-live="polite"><span class="st">${x.label}</span><span class="sub">${x.why}</span>${sc('cost')||sc('chloride')?`<span class="sub">${sc('cost')?`재료비 ${won(x.cost)}`:''}${sc('chloride')&&x.cl>0?` · 염화 이온 ${x.cl.toFixed(1)}kg`:''}</span>`:''}${x.env?`<span class="env">${x.env}</span>`:''}</div></div>`})()}
-     <ul class="all">${R.r.map(y=>`<li><span class="dot" style="background:${y.col}"></span><b>${y.p.name}</b><span>${choice(y)}</span><span class="n">${sc('cost')?won(y.cost):''}</span></li>`).join('')}${sc('cost')||sc('chloride')?`<li><span></span><b>합계</b><span>${sc('chloride')?`염화 이온 ${R.cl.toFixed(1)}kg`:''}</span><span class="n" style="font-weight:700">${sc('cost')?won(R.cost):''}</span></li>`:''}</ul></section></div>`;
-  }else if(S)simHtml='<div class="empty" style="margin-top:20px">설계도에 장소가 없어서 시뮬레이터를 그릴 수 없어요. 어떤 장소를 넣을지 AI에게 말해 보세요.</div>';
-  const after=st.verified?`<div class="okbox">✓ 기준값 검증을 통과했어요. 이제 방안을 만들어 비교하고, 최종 채택안을 골라요.</div>
-   <div class="save"><button class="btn pri" data-slot="0">방안 1로 저장</button><button class="btn pri" data-slot="1">방안 2로 저장</button><button class="btn pri" data-slot="2">방안 3으로 저장</button><button class="btn" id="clearPlans">저장한 방안 지우기</button></div>${cmpTable()}`
-   :(S?'<div class="lockbox">🔒 기준값 검증을 통과하면 방안 저장·비교와 3차시(공유 보드)가 열려요.</div>':'');
+   <p class="note">${st.verified?'모두 통과했어요.':'✗ 항목을 AI에게 다시 설명해서 고친 뒤, 다시 검증하세요.'}</p>`:'<p class="note">교사가 정한 기준값과 우리 시뮬레이터의 결과를 비교해요. 모두 통과해야 3차시가 열려요.</p>'}</section>`;
+  const simHtml=simBlock(S);
+  const after=st.verified?`<div class="okbox">✓ 기준값 검증을 통과했어요. 3차시에는 5단계에서 모둠 역할을 정하고, 이 시뮬레이터로 역할에 맞는 계획을 세워요.</div><div style="margin-top:12px"><button class="btn pri" data-go="5">5단계 역할·계획으로 →</button></div>`
+   :(S?'<div class="lockbox">🔒 기준값 검증을 통과하면 3차시(역할·계획, 공유 보드)가 열려요.</div>':'');
   el.innerHTML=sum+`<div class="vc">${chat}${specbox}</div>`+simHtml+after+`<details><summary>ⓘ 이 시뮬레이터가 알려주는 것과 알려주지 못하는 것</summary><ul>
    <li><b>AI가 정하는 것:</b> 어떤 장소·제설제·사용량을 넣을지, 그늘·눈의 양·녹지를 반영할지, 어떤 결과를 보여줄지(설계도). AI가 숫자를 정하지는 않아요.</li>
    <li><b>사이트가 정해 둔 값:</b> 예보(노면 −8℃, 눈 5cm), 그늘(조금 −1℃ · 많음 −2℃), 작용 한계(NaCl 약 −9℃, CaCl₂ 약 −25℃), 단가, 면적, 예산.</li>
@@ -516,12 +537,13 @@ function cmpTable(){
   if(!st.plans.some(Boolean))return `<div class="empty">시뮬레이터에서 방안을 만든 뒤 저장 버튼을 누르면 최대 세 방안을 나란히 비교할 수 있어요.</div>`;
   const P=st.plans.map(p=>p&&calc(p,st.cfg)),cell=(R,f)=>R?f(R):'<span style="color:var(--muted)">저장 안 됨</span>';
   const rows=PLACES.map((p,i)=>[p.name,R=>{const x=R.r[i];return `<span class="dot" style="background:${x.col};margin-right:6px"></span>${choice(x)} · <b>${x.label}</b>${x.env?`<br><span style="color:var(--warn);font-size:13px">${x.env}</span>`:''}`}]);
+  const rl=ROLES.find(r=>r.id===st.role);if(rl)rows.push([`${rl.name} 미션`,R=>{const m=missions(rl,R,st.cfg);return `${m.filter(x=>x.ok).length} / ${m.length} 달성`},1]);
   rows.push(['재료비',R=>won(R.cost)+(R.cost>BUDGET?' <span style="color:var(--red)">(초과)</span>':''),1],['염화 이온',R=>R.cl.toFixed(1)+'kg',1]);
   const saved=st.plans.map((p,i)=>p?[String(i),`방안 ${i+1}`]:null).filter(Boolean);
   return `<div class="scroll"><table><thead><tr><th>장소</th>${P.map((R,i)=>`<th>방안 ${i+1}${st.final===i?' ★ 채택':''}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,f,n])=>`<tr><th scope="row">${k}</th>${P.map((R,i)=>`<td class="${n?'n':''}" style="${st.final===i?'background:var(--ice)':''}">${cell(R,f)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="note">시뮬레이터는 정답을 정하지 않아요. 세 방안의 차이를 근거로 삼고, 알려주지 못하는 것은 추가 자료로 판단하세요.</p>
-  <div class="simtop" style="margin-top:16px;display:block"><div class="mission">우리 모둠 최종 채택안</div><p class="note" style="margin:2px 0 10px">하나를 고르면 5단계 공유 보드의 포스트잇에 자동으로 담겨요.</p>${seg('data-final',saved,st.final==null?'':String(st.final))}
-   ${st.final!=null?`<div style="margin-top:12px"><button class="btn pri" data-go="5">이 채택안으로 공유 보드에 붙이러 가기 →</button></div>`:''}</div>`;
+  <div class="simtop" style="margin-top:16px;display:block"><div class="mission">우리 모둠 최종 채택안</div><p class="note" style="margin:2px 0 10px">하나를 고르면 6단계 공유 보드의 포스트잇에 자동으로 담겨요.</p>${seg('data-final',saved,st.final==null?'':String(st.final))}
+   ${st.final!=null?`<div style="margin-top:12px"><button class="btn pri" data-go="6">이 채택안으로 공유 보드에 붙이러 가기 →</button></div>`:''}</div>`;
 }
 let snowRaf=0;
 function startSnow(){const fx=$('snowfx');if(!fx)return;const flakes=[];for(let i=0;i<30;i++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',1.2+(i%3)*.6);fx.appendChild(c);flakes.push({c,x:(i*97)%600,y:(i*53)%470,v:.35+(i%4)*.2})}
@@ -584,24 +606,24 @@ async function initBoard(){
   }else renderBoard();
 }
 function renderBoard(){
-  if(st.step!==5)return;
+  if(st.step!==6)return;
   const el=$('board'),notes=B.notes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  const shown=notes.filter(n=>B.filter==='all'||n.zone===B.filter);
+  const shown=notes.filter(n=>B.filter==='all'||n.zone===B.filter||B.filter==='r:'+n.role);
   const cnt=z=>notes.filter(n=>n.zone===z).length;
   const status=B.mode==='live'?`<span class="live on">● 실시간 연결됨 · ${esc(roomId())}반 · 우리 반 보드</span>`:B.mode==='connecting'?'<span class="live">연결 중…</span>':`<span class="live">${esc(roomId())}반 · 연습 모드 (이 기기에서만 보여요)</span>`;
   const teacherBtn=B.mode==='live'?(B.email?`<button class="btn" id="tOut">${B.teacher?'교사':'로그인'}: ${esc(B.email)} · 로그아웃</button>`:'<button class="btn" id="tIn">교사 로그인</button>'):'';
   el.innerHTML=`<div class="bhead"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${status}</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px">${teacherBtn}<button class="btn pri" id="newNote">＋ 새 포스트잇 붙이기</button></div></div>
-   <div class="filters" role="group" aria-label="장소별 보기"><button data-flt="all" aria-pressed="${B.filter==='all'}">전체 (${notes.length})</button>${ZONES.map(([z,c])=>`<button data-flt="${z}" aria-pressed="${B.filter===z}"><span class="dot" style="background:${c};margin-right:6px"></span>${z} (${cnt(z)})</button>`).join('')}</div>
+   <div class="filters" role="group" aria-label="장소별 보기"><button data-flt="all" aria-pressed="${B.filter==='all'}">전체 (${notes.length})</button>${ROLES.map(r=>`<button data-flt="r:${r.id}" aria-pressed="${B.filter==='r:'+r.id}"><span class="dot" style="background:${r.c};margin-right:6px"></span>${r.name} (${notes.filter(n=>n.role===r.id).length})</button>`).join('')}${ZONES.map(([z,c])=>`<button data-flt="${z}" aria-pressed="${B.filter===z}"><span class="dot" style="background:${c};margin-right:6px"></span>${z} (${cnt(z)})</button>`).join('')}</div>
    <div class="bgrid"><div class="bmap" id="bmap" aria-label="지도 보드. 빈 곳을 누르면 그 자리에 포스트잇을 붙여요."><svg viewBox="0 0 600 600" aria-hidden="true">${MAPBASE}<rect x="14" y="478" width="572" height="112" rx="14" fill="var(--bg)" fill-opacity=".55" stroke="#3a78c2" stroke-width="2.5" stroke-dasharray="9 7"/><text x="28" y="472" font-size="14" font-weight="700" fill="#3a78c2">종합 계획 칸 · 모둠의 전체 계획 포스트잇</text>${PLACES.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="26" fill="${zc(p.name)}" opacity=".85"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${p.name}</text>`).join('')}</svg>
      ${shown.map(n=>`<div class="note z-${esc(n.zone)} ${n.uid===B.uid?'mine':''}" data-note="${esc(n.id)}" style="left:${+n.x||0}%;top:${+n.y||0}%;transform:rotate(${+n.rot||0}deg)" tabindex="0" role="button" aria-label="${esc(n.author)}의 포스트잇 열기">
-       <b>${esc(n.zone)} · ${esc(n.author)}${n.team?` (${esc(n.team)})`:''}</b>${planLines(n,n.zone)}<p>${esc(n.content)}</p>
+       <b>${roleTag(n)}${esc(n.zone)} · ${esc(n.author)}${n.team?` (${esc(n.team)})`:''}</b>${planLines(n,n.zone)}<p>${esc(n.content)}</p>
        <div class="f"><span style="color:#c23a5c">♥ ${+n.likes||0}</span><span>💬 ${(n.comments||[]).length}</span></div></div>`).join('')}</div>
-    <h3 class="btitle">우리 반 의견 &amp; 피드백 (${shown.length})</h3><div class="blist">${shown.length?shown.map(n=>{const lc=(n.comments||[]).slice(-1)[0];return `<button class="bitem" data-note="${esc(n.id)}" style="--zc:${zc(n.zone)}"><div class="h"><b>${esc(n.zone)} · ${esc(n.author)}${n.team?` (${esc(n.team)})`:''}</b><span>${ago(n.createdAt||Date.now())}</span></div>
+    <h3 class="btitle">우리 반 의견 &amp; 피드백 (${shown.length})</h3><div class="blist">${shown.length?shown.map(n=>{const lc=(n.comments||[]).slice(-1)[0];return `<button class="bitem" data-note="${esc(n.id)}" style="--zc:${zc(n.zone)}"><div class="h"><b>${roleTag(n)}${esc(n.zone)} · ${esc(n.author)}${n.team?` (${esc(n.team)})`:''}</b><span>${ago(n.createdAt||Date.now())}</span></div>
       ${planLines(n,n.zone)}<p>${esc(n.content)}</p><div class="f">♥ ${+n.likes||0} · 💬 피드백 ${(n.comments||[]).length}개</div>${lc?`<div class="lc">↳ ${esc(lc.author)}: ${esc(lc.text)}</div>`:''}</button>`}).join(''):'<div class="empty">아직 붙은 포스트잇이 없어요. 첫 번째로 우리 모둠의 계획을 붙여 보세요.</div>'}</div></div>`;
 }
 function openNew(coords){
-  if(!finalPlan()){toast('4단계에서 최종 채택안을 먼저 골라 주세요.');go(4);return}
+  if(!finalPlan()){toast('5단계에서 최종 채택안을 먼저 골라 주세요.');go(5);return}
   B.pending=coords||null;const cur=$('nAuthor').value;$('nAuthor').innerHTML=mems().map(m=>`<option${m===cur?' selected':''}>${esc(m)}</option>`).join('');$('nTeam').value=st.team;
   renderZoneSeg();$('ovNew').classList.add('on');$('nAuthor').focus();
 }
@@ -611,7 +633,7 @@ function renderNote(){
   const n=B.notes.find(x=>x.id===B.active);if(!n){closeOv();return}
   const liked=B.liked.has(roomId()+':'+n.id);
   $('noteBox').innerHTML=`<h3 id="dTitle"><span class="dot" style="background:${zc(n.zone)};margin-right:8px"></span>${esc(n.zone)} · ${esc(n.author)}${n.team?` (${esc(n.team)})`:''}</h3>
-   <p class="dnote z-${esc(n.zone)}">${n.planNo?`<div class="m" style="font-weight:700">최종 채택안 (방안 ${+n.planNo})</div>`:''}${planLines(n,n.zone)}<div style="margin-top:6px"><b>근거</b> ${esc(n.content)}</div></p>
+   <p class="dnote z-${esc(n.zone)}">${n.planNo?`<div class="m" style="font-weight:700">최종 채택안 (방안 ${+n.planNo})</div>`:''}${planLines(n,n.zone)}${n.pledge?`<div style="margin-top:6px"><b>역할 선언</b> ${esc(n.pledge)}</div>`:''}<div style="margin-top:6px"><b>근거</b> ${esc(n.content)}</div></p>
    <div style="display:flex;gap:10px;align-items:center;margin:10px 0"><button class="likebtn" id="likeBtn" ${liked?'disabled':''}>♥ ${liked?'좋아요 했어요':'좋아요'} ${+n.likes||0}</button><span class="muted">${ago(n.createdAt||Date.now())}</span></div>
    <h3 style="font-size:17px;margin:14px 0 4px">피드백 ${(n.comments||[]).length}개</h3>
    <div class="cmts">${(n.comments||[]).map(c=>`<div class="cmt"><b>${esc(c.author)}</b><span>${ago(c.at||Date.now())}</span><br>${esc(c.text)}</div>`).join('')||'<div class="muted">아직 피드백이 없어요.</div>'}</div>
@@ -624,10 +646,11 @@ function finalPlan(){
   if(!st.cfg||st.final==null||!st.plans[st.final])return null;const R=calc(st.plans[st.final],st.cfg);
   return {no:st.final+1,places:Object.fromEntries(R.r.map(x=>[x.p.name,`${choice(x)} → ${x.label}`])),cost:won(R.cost),cl:R.cl.toFixed(1)+'kg',env:R.r.some(x=>x.env.startsWith('⚠'))};
 }
+const roleTag=n=>{const r=ROLES.find(x=>x.id===n.role);return r?`<span class="rtag" style="background:${r.c}">${r.name}</span> `:''};
 function planLines(n,zone){const P=n.plan||{};const names=zone==='종합'?['정문','언덕','산책길']:[zone];
   return names.filter(k=>P[k]).map(k=>`<div class="m">${esc(k)}: ${esc(P[k])}</div>`).join('')+(zone==='종합'&&n.cost?`<div class="m">재료비 ${esc(n.cost)} · 염화 이온 ${esc(n.cl||'')}</div>`:'')}
 function renderPreview(){const p=finalPlan();$('nPlan').className='dnote z-'+B.zone;
-  $('nPlan').innerHTML=p?planLines({plan:p.places,cost:p.cost,cl:p.cl},B.zone):'4단계에서 최종 채택안을 먼저 골라 주세요.'}
+  $('nPlan').innerHTML=p?planLines({plan:p.places,cost:p.cost,cl:p.cl},B.zone):'5단계에서 최종 채택안을 먼저 골라 주세요.'}
 /* 드래그(내 포스트잇만) */
 let drag=null;
 document.addEventListener('pointerdown',e=>{const nEl=e.target.closest('.bmap .note');if(!nEl)return;const n=B.notes.find(x=>x.id===nEl.dataset.note);if(!n)return;
@@ -649,14 +672,49 @@ function renderEntry(){
 function renderWho(){
   $('who').innerHTML=`<span>${esc(st.room)}반</span><span>${esc(st.team)}</span><span>${mems().map(esc).join(', ')}</span><button type="button" id="changeWho">반·모둠 변경</button>`;
 }
+/* ---------- 5. 역할·계획 (3차시) ---------- */
+const ROLES=[
+ {id:'student',name:'학생 및 학부모',c:'#d6604a',who:'통학·등교·방문을 위해 학교와 주변 보행로를 이용하는 사람들',goal:'미끄럼 사고를 줄이고, 수업·이동·응급 접근이 막히지 않도록 제설 우선순위를 제안해요.',q:'사고를 줄이려면 학교의 어디를, 어떤 방법으로 우선 관리해야 할까?',sheet:'1조 읽기자료 학습지'},
+ {id:'env',name:'환경운동가',c:'#2f9e6a',who:'제설로 인한 토양·수질·식생 피해를 줄이려는 사람들',goal:'미끄럼 사고를 줄이면서 주변 환경에 피해를 주지 않도록 제설 우선순위를 제안해요.',q:'보행 안전을 확보하면서 제설제의 환경 부담을 어떻게 줄일 수 있을까?',sheet:'2조 읽기자료 학습지'},
+ {id:'budget',name:'예산관리자',c:'#3a78c2',who:'학교의 제설 예산을 책임지는 사람들',goal:'미끄럼 사고를 줄이고, 제설제 구매 가격이 예산을 넘지 않도록 제설 우선순위를 제안해요.',q:'제한된 예산으로 안전과 환경 목표를 어떻게 함께 달성할 수 있을까?',sheet:'3조 읽기자료 학습지'}];
+const CL_LIMIT=25,RESERVE_LIMIT=15000;
+function missions(role,R,cfg){
+  const frozen=R.r.filter(x=>x.c.m!=='sand'&&x.melt<.25).map(x=>x.p.name);
+  const out=[{name:'공통 · 얼어 있는 곳이 없어요',ok:!frozen.length,detail:frozen.length?`얼어 있음: ${frozen.join(', ')}`:'모든 장소 25% 이상 녹음 또는 모래'}];
+  if(role.id==='student'){const busy=R.r.filter(x=>cfg[x.p.id].traffic==='많음');const low=busy.filter(x=>x.c.m==='sand'||x.melt<.8);
+    out.push({name:'통행이 많은 곳은 80% 이상 녹아요',ok:busy.length>0&&!low.length,detail:busy.length?busy.map(x=>`${x.p.name} ${x.pct}`).join(' · '):'통행 많은 장소 없음'});
+    const steep=R.r.filter(x=>cfg[x.p.id].slope==='급함');out.push({name:'경사가 급한 곳은 녹이거나 모래로 미끄럼을 줄여요',ok:steep.every(x=>x.c.m==='sand'||x.melt>=.8),detail:steep.map(x=>`${x.p.name} ${x.pct}`).join(' · ')||'경사 급한 장소 없음'})}
+  if(role.id==='env'){const warn=R.r.filter(x=>x.env.startsWith('⚠')).map(x=>x.p.name);
+    out.push({name:'녹지 옆에서 염화물 제설제를 쓰지 않아요',ok:!warn.length,detail:warn.length?`경고: ${warn.join(', ')}`:'경고 없음'});
+    out.push({name:`염화 이온 총량 ${CL_LIMIT}kg 이하`,ok:R.cl<=CL_LIMIT,detail:`지금 ${R.cl.toFixed(1)}kg`})}
+  if(role.id==='budget'){out.push({name:'재료비가 예산 20,000원을 넘지 않아요',ok:R.cost<=BUDGET,detail:`지금 ${won(R.cost)}`});
+    out.push({name:`${won(RESERVE_LIMIT)} 이하로 써서 다음 눈에 대비한 예비비 남기기`,ok:R.cost<=RESERVE_LIMIT,detail:`남는 예산 ${won(Math.max(0,BUDGET-R.cost))}`})}
+  return out}
+function missionBox(role,R,cfg){const m=missions(role,R,cfg),n=m.filter(x=>x.ok).length;
+  return `<div class="mbox" style="--rc:${role.c}"><div class="mhead"><b>${role.name} 미션</b><span>${n} / ${m.length} 달성</span></div><ul>${m.map(x=>`<li class="${x.ok?'ok':'no'}"><b>${x.ok?'✓':'✗'} ${esc(x.name)}</b><span>${esc(x.detail)}</span></li>`).join('')}</ul>
+   <p class="note">미션은 수업용 목표예요. 모든 미션을 다 채우기 어렵다면, 무엇을 지키고 무엇을 양보할지 근거를 정리하세요.</p></div>`}
+function renderRole(){
+  const el=$('rolebox');
+  if(!st.verified){el.innerHTML='<div class="lockbox">🔒 4단계 시뮬레이터 검증을 통과해야 열려요.</div><button class="btn pri" data-go="4" style="margin-top:12px">4단계로 가기</button>';return}
+  const role=ROLES.find(r=>r.id===st.role);
+  let h=`<h3 style="margin:0 0 10px">① 선생님이 정해 준 우리 모둠의 역할을 골라요</h3><div class="roles">${ROLES.map(r=>`<button class="rcard ${st.role===r.id?'on':''}" data-role="${r.id}" style="--rc:${r.c}" aria-pressed="${st.role===r.id}"><b>${r.name}</b><span>${r.who}</span></button>`).join('')}</div>`;
+  if(role){
+    h+=`<div class="rdetail" style="--rc:${role.c}"><div><div class="muted">우리는 이 사람들을 대표해요</div><p>${role.who}</p><div class="muted">우리의 목표</div><p>${role.goal}</p><div class="muted">핵심 질문</div><p class="rq">${role.q}</p><p class="note">함께 읽을 자료: ${role.sheet}</p></div>
+      <div><label for="pledge"><b>② 역할 선언문</b> <span class="muted">읽기자료를 읽고 우리 모둠의 입장을 한 문장으로 정리해요</span></label><textarea id="pledge" maxlength="200" placeholder="우리는 ${role.name}의 입장에서 ___을(를) 가장 중요하게 생각합니다. 왜냐하면 ___">${esc(st.pledge||'')}</textarea></div></div>`;
+    h+=`<h3 style="margin:28px 0 4px">③ 시뮬레이터로 역할에 맞는 방안 만들기</h3><p class="note" style="margin:0">제설제와 사용량을 바꾸며 미션을 확인하고, 마음에 드는 방안을 저장해 비교해요.</p>`+simBlock(st.cfg.spec,true);
+    h+=`<div class="save"><button class="btn pri" data-slot="0">방안 1로 저장</button><button class="btn pri" data-slot="1">방안 2로 저장</button><button class="btn pri" data-slot="2">방안 3으로 저장</button><button class="btn" id="clearPlans">저장한 방안 지우기</button></div>${cmpTable()}`;
+  }
+  el.innerHTML=h;if(role)startSnow();
+}
+
 function render(){
   document.body.classList.toggle('pre',!st.entered);
   if(!st.entered){renderEntry();store();return}
   renderNav();
-  if(st.step===1)renderCrit();if(st.step===2)renderKeys();if(st.step===3)renderPlaces();if(st.step===4)renderSim();if(st.step===5)initBoard();
+  if(st.step===1)renderCrit();if(st.step===2)renderKeys();if(st.step===3)renderPlaces();if(st.step===4)renderSim();if(st.step===5)renderRole();if(st.step===6)initBoard();
   store();
 }
-const go=n=>{n=clamp(n,1,5);if(n===5&&!st.verified){toast('4단계 시뮬레이터 검증을 통과해야 3차시가 열려요.');n=4}st.step=n;render();try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}};
+const go=n=>{n=clamp(n,1,6);if(n>=5&&!st.verified){toast('4단계 시뮬레이터 검증을 통과해야 3차시가 열려요.');n=4}else if(n===6&&!(st.role&&st.final!=null)){toast('5단계에서 역할을 고르고 최종 채택안을 정해야 공유 보드가 열려요.');n=5}st.step=n;render();try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}};
 
 document.addEventListener('submit',e=>{
   if(e.target.id==='entryForm'){e.preventDefault();st.room=$('eRoom').value.trim().replace(/\s+/g,'');
@@ -666,7 +724,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='newForm'){e.preventDefault();const author=$('nAuthor').value.trim(),content=$('nContent').value.trim(),fp=finalPlan();if(!author||!content||!fp)return;
     const base={정문:{x:40,y:50},언덕:{x:66,y:20},산책길:{x:4,y:28}}[B.zone];
     const c=B.zone==='종합'?stripSlot():(B.pending&&!inStrip(B.pending.y)?B.pending:{x:clamp(base.x+(Math.random()-.5)*14,0,82),y:clamp(base.y+(Math.random()-.5)*12,0,62)});
-    const n={uid:B.uid,author:author.slice(0,12),team:st.team.slice(0,20),zone:B.zone,planNo:fp.no,plan:fp.places,cost:fp.cost,cl:fp.cl,
+    const n={uid:B.uid,author:author.slice(0,12),team:st.team.slice(0,20),zone:B.zone,role:st.role||'',pledge:(st.pledge||'').slice(0,200),planNo:fp.no,plan:fp.places,cost:fp.cost,cl:fp.cl,
       content:content.slice(0,300),x:+c.x.toFixed(1),y:+c.y.toFixed(1),rot:+(Math.random()*6-3).toFixed(1),likes:0,comments:[],createdAt:Date.now()};
     op('add',n);$('nContent').value='';closeOv();if(B.filter!=='all'&&B.filter!==n.zone)B.filter='all';toast(B.mode==='live'?'모든 학생의 보드에 붙었어요!':'포스트잇을 붙였어요.');return}
   if(e.target.id==='cForm'){e.preventDefault();const a=$('cAuthor').value.trim(),t=$('cText').value.trim();if(!a||!t)return;
@@ -678,7 +736,7 @@ document.addEventListener('click',e=>{
   if(!st.entered){const tb=e.target.closest('[data-eteam]');if(tb){st.team=tb.dataset.eteam;renderEntry();store();return}
     if(e.target.closest('#addMem')){st.members.push('');renderEntry();store();const l=document.querySelectorAll('[data-mem]');l[l.length-1].focus();return}return}
   if(e.target.closest('#changeWho')){st.entered=false;render();try{window.scrollTo(0,0)}catch(e){}return}
-  if(st.step===5){
+  if(st.step===6){
     if(e.target.closest('[data-close]')||e.target.classList.contains('ov')){closeOv();return}
     const nb=e.target.closest('[data-note]');if(nb){if(nb.dataset.dragged)return;B.active=nb.dataset.note;renderNote();return}
     const fl=e.target.closest('[data-flt]');if(fl){B.filter=fl.dataset.flt;renderBoard();return}
@@ -699,6 +757,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.del){const[c,i]=b.dataset.del.split(':');st.f[c].splice(+i,1);render()}
   else if(b.dataset.obs){const[p,k]=b.dataset.obs.split(':');st.obs[p][k]=b.dataset.v;render()}
   else if(b.id==='verify'){runCheck()}
+  else if(b.dataset.role){st.role=b.dataset.role;render()}
   else if(b.dataset.k){st.pick[st.sel][b.dataset.k]=b.dataset.v;render()}
   else if(b.dataset.slot){st.plans[+b.dataset.slot]=JSON.parse(JSON.stringify(st.pick));render()}
   else if(b.id==='clearPlans'){st.plans=[null,null,null];st.final=null;render()}
@@ -708,6 +767,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.mem!=null){st.members[+t.dataset.mem]=t.value.slice(0,12);store()}
   if(t.id==='eRoom'){st.room=t.value.trim();store()}
+  if(t.id==='pledge'){st.pledge=t.value.slice(0,200);store()}
   else if(t.dataset.memo){st.obs[t.dataset.memo].memo=t.value;store()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='vcIn'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendVC(e.target.value);return}if(e.key==='Escape'){closeOv();return}const nk=e.target.closest&&e.target.closest('.note[data-note]');if(nk&&(e.key==='Enter'||e.key===' ')){e.preventDefault();B.active=nk.dataset.note;renderNote();return}const s=e.target.closest&&e.target.closest('.spot');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();st.sel=s.dataset.sel;render()}});
 render();

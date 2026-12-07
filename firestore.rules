@@ -39,5 +39,15 @@ service cloud.firestore {
       // 삭제: 작성자 본인 또는 교사
       allow delete: if isOwner() || isTeacher();
     }
+
+    // 수업 진행 데이터(반 설정 · 조별 기록 · 공유 보드 포스트잇): sd3/{문서}
+    // 로그인(익명 포함)한 사용자가 읽고 쓰며, 문서는 v(문자열)와 t만 허용해요.
+    match /sd3/{docId} {
+      allow read, delete: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['v', 't'])
+        && request.resource.data.v is string
+        && request.resource.data.v.size() < 200000;
+    }
   }
 }

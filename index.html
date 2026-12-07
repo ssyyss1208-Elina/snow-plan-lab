@@ -518,15 +518,80 @@ const ROLES=[
  {id:'student',name:'학생 및 학부모',c:'#d6604a',who:'통학·등교·방문을 위해 학교와 주변 보행로를 이용하는 사람들',goal:'미끄럼 사고를 줄이고, 수업·이동·응급 접근이 막히지 않도록 제설 우선순위를 제안해요.',q:'사고를 줄이려면 학교의 어디를, 어떤 방법으로 우선 관리해야 할까?',sheet:'1조 읽기자료 학습지'},
  {id:'env',name:'환경운동가',c:'#2f9e6a',who:'제설로 인한 토양·수질·식생 피해를 줄이려는 사람들',goal:'미끄럼 사고를 줄이면서 주변 환경에 피해를 주지 않도록 제설 우선순위를 제안해요.',q:'보행 안전을 확보하면서 제설제의 환경 부담을 어떻게 줄일 수 있을까?',sheet:'2조 읽기자료 학습지'},
  {id:'budget',name:'예산관리자',c:'#3a78c2',who:'학교의 제설 예산을 책임지는 사람들',goal:'미끄럼 사고를 줄이고, 제설제 구매 가격이 예산을 넘지 않도록 제설 우선순위를 제안해요.',q:'제한된 예산으로 안전과 환경 목표를 어떻게 함께 달성할 수 있을까?',sheet:'3조 읽기자료 학습지'}];
-
 /* =====================================================================
    저장소 (시연판: 이 브라우저의 localStorage)
    - 교사 탭과 학생 탭을 같은 브라우저에서 열면 서로 실시간으로 반영돼요.
    - 배포판에서는 이 부분만 Firebase(Firestore)로 바꾸면 돼요.
    ===================================================================== */
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const LSraw={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const SS={get(k,d){try{const v=sessionStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const K={classes:'sd3:classes',prog:(r,g)=>`sd3:prog:${r}:${g}`,notes:r=>`sd3:notes:${r}`,sess:'sd3:session'};
+/* =====================================================================
+   실시간 동기화 (Firebase Firestore)
+   - 앱은 아래 LS(동기 저장소)를 그대로 쓰고, 이 층이 Firestore와 맞춰 줘요.
+   - 문서: sd3/classes · sd3/prog~반~조 · sd3/note~반~포스트잇id
+   - 연결이 안 되면 이 기기에서만 저장하는 모드로 계속 동작해요.
+   ===================================================================== */
+const FB_CONFIG={apiKey:"AIzaSyCC5dgoJmkde8BjakXsFAE09eFVIvm3wzI",authDomain:"snow-plan-lab.firebaseapp.com",projectId:"snow-plan-lab",storageBucket:"snow-plan-lab.firebasestorage.app",messagingSenderId:"112611986003",appId:"1:112611986003:web:9c68463deb13ceb00814a6"};
+const SYNC={on:false,status:'connecting',fb:null,timers:{},col:null};
+const sharedKey=k=>k==='sd3:classes'||k.startsWith('sd3:prog:')||k.startsWith('sd3:notes:');
+const cleanId=s=>String(s).replace(/[\/]/g,'_');
+const progId=(r,g)=>`prog~${cleanId(r)}~${cleanId(g)}`;
+const LS={
+  get:LSraw.get,
+  set(k,v){const old=k.startsWith('sd3:notes:')?LSraw.get(k,[]):null;LSraw.set(k,v);if(SYNC.on&&sharedKey(k))syncOut(k,v,old)},
+  del(k){LSraw.del(k);if(SYNC.on&&sharedKey(k))syncDel(k)}
+};
+function fsSet(id,val){const f=SYNC.fb;return f.fs.setDoc(f.fs.doc(SYNC.col,id),{v:JSON.stringify(val),t:Date.now()}).catch(e=>{console.warn('저장 실패',id,e);syncStatus('error')})}
+function fsDel(id){const f=SYNC.fb;return f.fs.deleteDoc(f.fs.doc(SYNC.col,id)).catch(e=>console.warn('삭제 실패',id,e))}
+function syncOut(k,v,old){
+  if(k==='sd3:classes'){fsSet('classes',v);return}
+  if(k.startsWith('sd3:prog:')){clearTimeout(SYNC.timers[k]);SYNC.timers[k]=setTimeout(()=>{const[,,r,...g]=k.split(':');fsSet(progId(r,g.join(':')),LSraw.get(k,null))},450);return}
+  if(k.startsWith('sd3:notes:')){const room=k.slice(10),before=new Map((old||[]).map(n=>[n.id,JSON.stringify(n)])),after=new Set();
+    (v||[]).forEach(n=>{after.add(n.id);if(before.get(n.id)!==JSON.stringify(n))fsSet(`note~${cleanId(room)}~${n.id}`,n)});
+    (old||[]).forEach(n=>{if(!after.has(n.id))fsDel(`note~${cleanId(room)}~${n.id}`)})}
+}
+function syncDel(k){
+  if(k==='sd3:classes'){fsDel('classes');return}
+  if(k.startsWith('sd3:prog:')){clearTimeout(SYNC.timers[k]);const[,,r,...g]=k.split(':');fsDel(progId(r,g.join(':')))}
+}
+function syncFlush(){Object.keys(SYNC.timers).forEach(k=>{clearTimeout(SYNC.timers[k]);delete SYNC.timers[k];if(SYNC.on){const v=LSraw.get(k,null);if(v)syncOut(k,v,null)}})}
+window.addEventListener('pagehide',()=>{Object.keys(SYNC.timers).forEach(k=>{clearTimeout(SYNC.timers[k]);const[,,r,...g]=k.split(':');if(SYNC.on)fsSet(progId(r,g.join(':')),LSraw.get(k,null))})});
+
+function syncStatus(s){SYNC.status=s;const el=document.getElementById('mbSync');if(el){el.textContent={live:'● 실시간 연결됨',connecting:'○ 연결 중…',offline:'○ 이 기기에서만 저장',error:'▲ 저장 오류'}[s]||'';el.style.color=s==='live'?'#7fd99a':s==='error'?'#ff9a8a':'#d8d6d0'}}
+
+/* 원격에서 들어온 문서를 캐시(localStorage)에 반영하고, 바뀐 키를 돌려준다 */
+function applyDoc(type,id,data,touched){
+  const parts=id.split('~'),kind=parts[0];let val=null;
+  if(type!=='removed'){try{val=JSON.parse(data.v)}catch(e){return}}
+  if(id==='classes'){type==='removed'?LSraw.del(K.classes):LSraw.set(K.classes,val);touched.add(K.classes)}
+  else if(kind==='prog'){const k=K.prog(parts[1],parts.slice(2).join('~'));type==='removed'?LSraw.del(k):LSraw.set(k,val);touched.add(k)}
+  else if(kind==='note'){const room=parts[1],nid=parts.slice(2).join('~'),k=K.notes(room),a=LSraw.get(k,[]).filter(n=>n.id!==nid);if(type!=='removed')a.push(val);LSraw.set(k,a);touched.add(k)}
+}
+function syncStart(){
+  return new Promise(async resolve=>{
+    let done=false;const finish=on=>{if(done)return;done=true;SYNC.on=on;syncStatus(on?'live':'offline');resolve()};
+    const timer=setTimeout(()=>{console.warn('실시간 연결 시간 초과 → 이 기기 저장 모드');finish(false)},7000);
+    try{
+      const V='12.19.0',base=`https://www.gstatic.com/firebasejs/${V}/`;
+      const [app,auth,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+      const a=app.getApps().find(x=>x.name==='sd3')||app.initializeApp(FB_CONFIG,'sd3'),au=auth.getAuth(a),db=fs.getFirestore(a);
+      SYNC.fb={fs,db};SYNC.col=fs.collection(db,'sd3');
+      await new Promise((ok,no)=>{const off=auth.onAuthStateChanged(au,u=>{if(u){off();ok()}});auth.signInAnonymously(au).catch(no)});
+      let first=true;
+      fs.onSnapshot(SYNC.col,snap=>{
+        if(first){if(snap.metadata.fromCache&&!done)return;first=false;
+          Object.keys(localStorage).filter(sharedKey).forEach(k=>localStorage.removeItem(k));
+          const t=new Set();snap.docs.forEach(d=>applyDoc('added',d.id,d.data(),t));
+          clearTimeout(timer);finish(true);return}
+        const t=new Set();
+        snap.docChanges().forEach(ch=>{if(ch.doc.metadata.hasPendingWrites)return;applyDoc(ch.type,ch.doc.id,ch.doc.data(),t)});
+        if(SYNC.on&&t.size)t.forEach(k=>onRemoteKey(k));
+      },err=>{console.warn('실시간 연결 오류',err);if(!done){clearTimeout(timer);finish(false)}else syncStatus('error')});
+    }catch(e){console.warn('실시간 연결 실패',e);clearTimeout(timer);finish(false)}
+  });
+}
+
 const SEED={'3-3':{name:'3학년 3반',code:'3-3',open:{c2:true,c3:true},demo:true,groups:[
   {name:'1조',members:['이승윤','장채민'],role:''},
   {name:'2조',members:['정희지','하예원','김진서'],role:''},
@@ -586,12 +651,13 @@ function renderEntry(){
       const g=cl.groups.find(x=>x.name===S.epick);
       if(g)h+=`<div class="econfirm"><div><b>${esc(g.name)}</b> · ${g.members.map(esc).join(', ')}<div class="muted">우리 조가 맞으면 시작해요. 조 편성은 선생님이 정해요.</div></div><button class="btn pri" id="enterStudent">이 조로 시작하기</button></div>`}
   }else{
-    h+=`<h3>교사 화면</h3><p class="muted" style="margin:0 0 14px">반을 만들고 조를 편성하고, 조별 활동 기록과 공유 보드를 관리해요.<br>시연판이라 로그인 없이 들어가요. 실제 배포에서는 교사 Google 계정으로 로그인해요.</p><button class="btn pri" id="enterTeacher">교사 화면 열기</button>`}
-  $('ebody').innerHTML=h+'</div><p class="note" style="text-align:center;margin-top:14px">시연판 · 기록은 이 브라우저에 저장돼요. 교사 탭과 학생 탭을 함께 열면 서로 바로 반영돼요.</p>';
+    h+=`<h3>교사 화면</h3><p class="muted" style="margin:0 0 14px">반을 만들고 조를 편성하고, 조별 활동 기록과 공유 보드를 관리해요.<br>로그인 없이 들어가요.</p><button class="btn pri" id="enterTeacher">교사 화면 열기</button>`}
+  $('ebody').innerHTML=h+'</div><p class="note" style="text-align:center;margin-top:14px">'+(SYNC.on?'기록은 실시간으로 공유돼요. 조별 노트북과 교사 화면이 서로 바로 반영돼요.':'연결되지 않아 이 기기에서만 저장돼요. 같은 브라우저의 교사 탭과 학생 탭은 서로 반영돼요.')+'</p>';
 }
 
 /* ---------- 학생 ---------- */
 const STUDENT_SHELL=()=>`<div id="stop"></div><div class="layout"><aside class="side" id="side"></aside><main class="content">
+  <div id="demobar"></div>
   <div class="crumb" id="crumb"></div>
   <div class="lockview card" id="lockview"></div>
   <section class="step" id="s1"><h2 class="ptitle">기준 세우기</h2><p class="lead">학교 주변 제설 계획은 안전성·환경성·경제성을 함께 따져야 해요. 각 기준을 판단하려면 무엇을 알아야 할까요? 떠오르는 요소를 최대한 많이 적어 보세요.</p><div class="cols" id="crit"></div></section>
@@ -616,6 +682,7 @@ function renderStudent(){
   document.querySelectorAll('section.step').forEach((s,i)=>s.classList.toggle('on',!lr&&i+1===st.step));
   $('prev').disabled=st.step===1;$('next').disabled=st.step===6;
   if(!lr){if(st.step===1)renderCrit();if(st.step===2)renderKeys();if(st.step===3)renderPlaces();if(st.step===4)renderSim();if(st.step===5)renderRole();if(st.step===6)loadNotes()}
+  dmStudentBar();
 }
 function renderNav(){if(S.role==='student')renderStudent()}
 
@@ -635,7 +702,7 @@ function renderSim(){
   if(!obsDone()){const miss=PLACES.filter(p=>OBS.some(([k])=>!st.obs[p.id][k])).map(p=>p.name);
     el.innerHTML=`<div class="banner warn">3단계에서 ${miss.join(', ')}의 관찰을 마저 골라야 시뮬레이터를 만들 수 있어요.<button class="btn" data-go="3">3단계로 가기</button></div>`;return}
   if(st.verified&&st.cfg){const c=curCfg();if(PLACES.some(p=>JSON.stringify(c[p.id])!==JSON.stringify({slope:st.cfg[p.id].slope,traffic:st.cfg[p.id].traffic,shade:st.cfg[p.id].shade,green:st.cfg[p.id].green}))){st.verified=false;st.check=null}}
-  const Sp=st.spec,demo=(cls()||{}).demo;
+  const Sp=st.spec,demo=isDemo();
   const on=(f,t,n)=>f?`<span class="mark">${t}</span>`:`<span class="miss">${n}</span>`,SP=Sp||EMPTY_SPEC;
   const sum=`<section class="card" style="margin-bottom:16px"><div class="chead2"><h3>우리 조 관찰이 시뮬레이터에 들어가는 곳</h3><span class="muted">3단계에서 고른 값이에요. 조마다 관찰이 다르면 결과도 달라져요.</span></div>
    <div class="tbl" style="margin-top:10px"><table><thead><tr><th>장소</th><th>그늘 → 노면 온도</th><th>녹지 → 환경 경고</th><th>경사·통행 → 보행 위험</th></tr></thead><tbody>${PLACES.map(p=>{const o=st.obs[p.id],d=SHADE[o.shade]||0;
@@ -685,7 +752,7 @@ const B={notes:[],filter:'all',active:null,pending:null,zone:'종합'};
 const isT=()=>S.role==='teacher';
 const myUid=()=>isT()?'teacher':`${S.room}:${S.group}`;
 const boardRoom=()=>isT()?S.troom:S.room;
-const likedKey=()=>'sd3:liked:'+myUid();
+const likedKey=()=>'sdl:liked:'+myUid();
 const canEdit=n=>isT()||n.uid===myUid();
 const NOTES={
   key:()=>K.notes(boardRoom()),
@@ -761,10 +828,9 @@ function tClass(c){
   return `<div class="tgrid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
    <section class="card"><h3>수업 열기</h3><p class="muted" style="margin:0 0 4px">닫힌 차시는 학생 화면에서 잠겨 보여요.</p>
     <div class="switch"><div><b>2차시 · 1~4단계</b><span>기준 세우기 → 시뮬레이터 만들기</span></div><button class="tog" role="switch" data-open="c2" aria-checked="${c.open.c2}" aria-label="2차시 열기"></button></div>
-    <div class="switch"><div><b>3차시 · 5~6단계</b><span>역할·계획 → 공유 보드</span></div><button class="tog" role="switch" data-open="c3" aria-checked="${c.open.c3}" aria-label="3차시 열기"></button></div>
-    <div class="switch"><div><b>예시 프롬프트 보이기</b><span>4단계 AI 대화창 아래에 시연용 예시 프롬프트를 띄워요</span></div><button class="tog" role="switch" data-open="demo" aria-checked="${!!c.demo}" aria-label="예시 프롬프트 보이기"></button></div></section>
+    <div class="switch"><div><b>3차시 · 5~6단계</b><span>역할·계획 → 공유 보드</span></div><button class="tog" role="switch" data-open="c3" aria-checked="${c.open.c3}" aria-label="3차시 열기"></button></div></section>
    <section class="card"><h3>기록 초기화</h3><p class="muted" style="margin:0 0 12px">리허설이 끝나면 지우고 새로 시작해요. 조 편성은 남아요.</p>
-    <div style="display:grid;gap:8px"><button class="btn danger" id="resetClass">이 반의 모든 조 기록과 공유 보드 지우기</button><button class="btn" id="resetBoard">공유 보드만 지우기</button></div>
+    ${isDemo()?'<p class="note">시연 모드에서는 오른쪽 해설 패널의 “시연 초기화”를 써요.</p>':'<div style="display:grid;gap:8px"><button class="btn danger" id="resetClass">이 반의 모든 조 기록과 공유 보드 지우기</button><button class="btn" id="resetBoard">공유 보드만 지우기</button></div>'}
     <p class="note">새 반 만들기: 반 이름과 수업 코드를 적어요.</p>
     <form id="newClass" style="margin-top:6px;display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:6px" autocomplete="off"><input type="text" id="ncName" placeholder="반 이름 (예: 3학년 2반)"><input type="text" id="ncCode" placeholder="코드"><button class="btn">만들기</button></form></section></div>
    <section class="card"><div class="chead2"><div><h3>조 편성</h3><p class="muted" style="margin:0">학생이 조를 고르면 여기 적은 이름이 자동으로 떠요. 이름은 쉼표로 나눠요. 역할을 정해 두면 학생은 그 역할로만 계획해요.</p></div><button class="btn" id="addGroup">조 추가</button></div>
@@ -796,7 +862,7 @@ function tRec(c){
    렌더 · 이벤트
    ===================================================================== */
 function render(){
-  saveSess();
+  saveSess();dmSync();
   if(S.role==='student'&&cls()&&grp()){renderStudent();store();return}
   if(S.role==='teacher'){renderTeacher();return}
   S.role='';renderEntry();
@@ -804,16 +870,17 @@ function render(){
 function enterStudent(room,group){S.role='student';S.room=room;S.group=group;st=loadProg(room,group);B.filter='all';render()}
 
 /* 다른 탭에서 바뀐 내용 반영 (교사 ↔ 학생 실시간) */
-window.addEventListener('storage',e=>{
-  if(!e.key||!e.key.startsWith('sd3:'))return;
+function onRemoteKey(key){
+  if(!key||!key.startsWith('sd3:'))return;
   const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.activeElement.closest('.ov');
-  if(S.role==='teacher'){if(e.key===NOTES.key()){B.notes=LS.get(NOTES.key(),[]);renderBoard();if(B.active)renderNote()}else if(!typing||S.ttab!=='class')renderTeacher();else renderTeacher.pending=true;return}
+  if(S.role==='teacher'){if(key===NOTES.key()){B.notes=LS.get(NOTES.key(),[]);renderBoard();if(B.active)renderNote()}else if(!typing||S.ttab!=='class')renderTeacher();else renderTeacher.pending=true;return}
   if(S.role==='student'){
-    if(e.key===K.prog(S.room,S.group)&&!st.vcBusy&&!typing){st=loadProg(S.room,S.group);render();return}
-    if(e.key===NOTES.key()){B.notes=LS.get(NOTES.key(),[]);renderBoard();if(B.active)renderNote();return}
-    if(e.key===K.classes){if(!grp()){toast('조 편성이 바뀌었어요. 다시 골라 주세요.');S.role='';render();return}if(!typing)renderStudent()}
+    if(key===K.prog(S.room,S.group)&&!st.vcBusy&&!typing){st=loadProg(S.room,S.group);render();return}
+    if(key===NOTES.key()){B.notes=LS.get(NOTES.key(),[]);renderBoard();if(B.active)renderNote();return}
+    if(key===K.classes){if(!grp()){toast('조 편성이 바뀌었어요. 다시 골라 주세요.');S.role='';render();return}if(!typing)renderStudent()}
   }
-});
+}
+window.addEventListener('storage',e=>{if(e.key)onRemoteKey(e.key)});
 document.addEventListener('focusout',()=>{if(renderTeacher.pending){setTimeout(()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){renderTeacher.pending=false;if(S.role==='teacher')renderTeacher()}},50)}});
 
 /* 포스트잇 끌기 (내 것 · 교사는 전부) */
@@ -908,8 +975,206 @@ document.addEventListener('keydown',e=>{if(e.target.id==='vcIn'&&e.key==='Enter'
   const nk=e.target.closest&&e.target.closest('.pnote[data-note]');if(nk&&(e.key==='Enter'||e.key===' ')){e.preventDefault();B.active=nk.dataset.note;renderNote();return}
   const s=e.target.closest&&e.target.closest('.spot');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();st.sel=s.dataset.sel;render()}});
 
-if(S.role==='student')st=loadProg(S.room,S.group);
-render();
+/* =====================================================================
+   시연 모드 · 일반 / 시연(교수자용) / 시연(학습자용)
+   ===================================================================== */
+const QP=new URLSearchParams(location.search);
+const EMBED=QP.get('embed')==='1';
+const MODES=[['normal','일반 모드'],['demo-t','시연 (교수자용)'],['demo-s','시연 (학습자용)']];
+let MODE=QP.get('mode')||(()=>{try{return localStorage.getItem('sdm:mode')}catch(e){return ''}})()||'normal';
+if(!MODES.some(m=>m[0]===MODE))MODE='normal';
+const isDemo=()=>MODE!=='normal';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const MODE_HINT={'normal':'실제 수업용 화면이에요.','demo-t':'교수자용 · 오른쪽 해설 패널을 보며 설명해요. 방향키 ← → 로 단계를 넘겨요.','demo-s':'학습자용 · 단계마다 “예시로 채우기” 버튼만 누르면 다음으로 갈 수 있어요.'};
+
+(function(){const s=document.createElement('style');s.textContent=`
+#modebar{display:flex;align-items:center;gap:12px;padding:6px 16px;background:#2b2a28;color:#fff;font-size:13px;min-height:36px}
+#modebar select{background:#3b3a37;color:#fff;border:1px solid #6b6a66;border-radius:8px;padding:4px 8px;font:inherit;font-weight:700}
+#modebar .mb-badge{background:#e3b21a;color:#2b2a28;border-radius:6px;padding:1px 8px;font-weight:700;font-size:12px}
+#modebar .mb-hint{color:#d8d6d0}
+.demobar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--accw);border:1px solid var(--accl);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.demobar .t{flex:1;min-width:200px;font-size:14px}
+.demobar .t b{display:block}
+#dmDrawer{position:fixed;top:36px;right:0;bottom:0;width:360px;max-width:92vw;background:var(--card);border-left:1px solid var(--line);box-shadow:-6px 0 20px #0002;z-index:15;display:none;flex-direction:column}
+#dmDrawer.on{display:flex}
+#dmDrawer.min{width:auto;bottom:auto;border-bottom-left-radius:12px}
+#dmDrawer.min .dm-body{display:none}
+.dm-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dm-h b{flex:1}
+.dm-body{overflow:auto;padding:14px;display:grid;gap:12px;align-content:start}
+.dm-time{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
+.dm-body h4{margin:6px 0 0;font-size:17px}
+.dm-sec b{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.dm-sec ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6}
+.dm-sec p{margin:0;font-size:14px;line-height:1.6}
+.dm-q li{font-weight:600}
+.dm-nav{display:flex;gap:8px}.dm-nav .btn{flex:1}
+.dm-tools{border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
+.dm-tools .row{display:flex;gap:6px;flex-wrap:wrap}
+.dm-tools select{flex:1;min-width:0}
+.prevbox{background:#fff;border-radius:14px;width:min(1100px,96vw);height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.prevbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.prevbar b{flex:1}
+.prevbox iframe{flex:1;border:0;width:100%}
+.dm-big #root{zoom:1.15}
+body.has-drawer #root{margin-right:360px}
+@media(max-width:1100px){body.has-drawer #root{margin-right:0}}
+`;document.head.appendChild(s)})();
+
+/* ---------- 상단 모드 선택줄 ---------- */
+(function(){if(EMBED)return;const m=document.createElement('div');m.id='modebar';
+  m.innerHTML=`<label>모드 <select id="modeSel">${MODES.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label><span class="mb-badge" id="mbBadge"></span><span id="mbSync" style="font-size:12px"></span><span class="mb-hint" id="mbHint"></span>`;
+  document.body.insertBefore(m,$('root'));
+  $('modeSel').addEventListener('change',e=>setMode(e.target.value))})();
+function setMode(m){MODE=m;try{localStorage.setItem('sdm:mode',m)}catch(e){}
+  try{const u=new URL(location.href);u.searchParams.set('mode',m);history.replaceState(null,'',u)}catch(e){}
+  shell='';closeOv();render()}
+
+/* ---------- 시연용 예시 데이터 (조마다 관찰이 달라요) ---------- */
+const DM=[
+ {f:{safe:['경사가 급한 곳','통행하는 학생 수','눈이 쌓인 높이'],env:['녹지와 나무','제설제 종류'],eco:['예산','제설제 가격']},
+  obs:{gate:{slope:'평평',traffic:'많음',shade:'조금',green:'없음',memo:'등교 시간에 사람이 몰려서 먼저 녹여야 해요.'},hill:{slope:'급함',traffic:'보통',shade:'많음',green:'없음',memo:'경사가 급하고 그늘져서 얼음이 오래 남아요.'},walk:{slope:'완만',traffic:'적음',shade:'많음',green:'있음',memo:'녹지 옆이라 염화물을 쓰면 식물이 걱정돼요.'}},
+  ri:0,pick:{gate:{m:'cacl2',a:'mid'},hill:{m:'cacl2',a:'high'},walk:{m:'sand',a:'mid'}},why:'통학 인원이 많은 정문과 경사가 급한 언덕은 CaCl₂로 확실히 녹이고, 녹지 옆 산책길은 모래로 미끄럼만 막았어요.'},
+ {f:{safe:['언덕의 경사','그늘이 진 곳','통행량'],env:['토양 염분','하천과 식물'],eco:['예산','제설제 사용량']},
+  obs:{gate:{slope:'평평',traffic:'많음',shade:'없음',green:'있음',memo:'햇빛이 잘 들어 비교적 빨리 녹아요.'},hill:{slope:'급함',traffic:'많음',shade:'조금',green:'없음',memo:'사람이 많고 경사가 급해 사고 위험이 커요.'},walk:{slope:'완만',traffic:'보통',shade:'많음',green:'있음',memo:'숲 그늘이라 눈이 오래 남지만 환경 피해가 걱정돼요.'}},
+  ri:1,pick:{gate:{m:'nacl',a:'low'},hill:{m:'sand',a:'mid'},walk:{m:'sand',a:'low'}},why:'환경운동가 입장에서 염화물을 최소로 쓰고, 녹지 쪽은 모래로 대신했어요. 대신 언덕은 안전 확보가 숙제예요.'},
+ {f:{safe:['경사','통행량','그늘과 노면 온도','눈의 양'],env:['주변 녹지','제설제 종류'],eco:['예산과 가격','사용량']},
+  obs:{gate:{slope:'평평',traffic:'많음',shade:'없음',green:'없음',memo:'그늘이 없어 노면이 −8℃ 그대로예요.'},hill:{slope:'급함',traffic:'보통',shade:'조금',green:'없음',memo:'그늘이 조금 있어 노면이 −9℃까지 내려가요.'},walk:{slope:'완만',traffic:'적음',shade:'많음',green:'있음',memo:'그늘이 많고 녹지가 붙어 있어요.'}},
+  ri:2,pick:{gate:{m:'nacl',a:'mid'},hill:{m:'nacl',a:'mid'},walk:{m:'none',a:'mid'}},why:'예산 안에서 NaCl로 정문과 언덕을 처리하고, 이용이 적은 산책길은 뿌리지 않아 비용과 염화 이온량을 줄였어요.'},
+ {f:{safe:['날씨','통행하는 사람 수'],env:['식물','물'],eco:['돈','제설제 양']},
+  obs:{gate:{slope:'완만',traffic:'많음',shade:'조금',green:'없음',memo:'차와 사람이 함께 다녀요.'},hill:{slope:'급함',traffic:'적음',shade:'많음',green:'있음',memo:'그늘 때문에 얼음이 두꺼워요.'},walk:{slope:'평평',traffic:'적음',shade:'조금',green:'있음',memo:'산책하는 사람이 가끔 있어요.'}},
+  ri:0,pick:{gate:{m:'nacl',a:'mid'},hill:{m:'cacl2',a:'mid'},walk:{m:'sand',a:'mid'}},why:'사람이 많은 정문을 우선 처리하고, 언덕은 낮은 온도에서도 잘 녹는 CaCl₂를 골랐어요.'},
+ {f:{safe:['빙판 위치','경사'],env:['나무','염화칼슘 피해'],eco:['단가','예산']},
+  obs:{gate:{slope:'평평',traffic:'보통',shade:'없음',green:'있음',memo:'정문 옆 화단이 있어요.'},hill:{slope:'완만',traffic:'보통',shade:'조금',green:'없음',memo:'오르막이라 미끄러워요.'},walk:{slope:'완만',traffic:'적음',shade:'많음',green:'있음',memo:'그늘이 짙고 흙길이에요.'}},
+  ri:1,pick:{gate:{m:'cacl2',a:'low'},hill:{m:'nacl',a:'high'},walk:{m:'sand',a:'low'}},why:'화단이 있는 정문은 적게, 언덕은 많이 뿌리고 산책길은 모래만 썼어요. 환경과 안전의 균형을 찾았어요.'}
+];
+const dmP=g=>DM[((parseInt(String(g).replace(/\D/g,''))||3)-1)%DM.length];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const dmGroup=(room,g)=>((allClasses()[room]||{groups:[]}).groups.find(x=>x.name===g))||{name:g,members:['학생'],role:''};
+
+/* 한 단계를 예시로 채운다 (현재 st 기준) */
+function dmFill(n,gname,room){
+  const d=dmP(gname),g=dmGroup(room,gname);
+  if(n===1){st.f=clone(d.f)}
+  else if(n===2){if(st.step<3)st.step=3}
+  else if(n===3){st.obs=clone(d.obs)}
+  else if(n===4){
+    if(!obsDone())dmFill(3,gname,room);
+    if(!st.verified){
+      if(!st.chat.some(m=>m.who==='me')){const spec=ruleParse(BEST_PROMPT,null);st.chat.push({who:'me',text:BEST_PROMPT});st.chat.push({who:'ai',text:'요청을 읽고 설계도에 반영했어요.',diff:specDiff(null,spec),rule:true});st.spec=spec}
+      runCheck()}
+  }
+  else if(n===5){
+    if(!st.verified)dmFill(4,gname,room);
+    const role=ROLES.find(r=>r.id===g.role)||ROLES[d.ri%ROLES.length];
+    const focus={student:'미끄럼 사고를 줄이는 것',env:'녹지와 물 환경을 지키는 것'}[role.id]||'예산 안에서 효과를 내는 것';
+    st.role=role.id;st.pledge=`우리는 ${role.name}의 입장에서 ${focus}을(를) 가장 중요하게 생각합니다. 왜냐하면 시뮬레이터 결과로 비교해 보니 장소마다 알맞은 방법이 달랐기 때문입니다.`;
+    st.pick=clone(d.pick);st.plans[0]=clone(d.pick);st.final=0;
+  }
+  else if(n===6){
+    if(!finalPlan())dmFill(5,gname,room);
+    B.notes=LS.get(NOTES.key(),[]);
+    const uid=`${room}:${gname}`;if(B.notes.some(x=>x.uid===uid))return;
+    const fp=finalPlan();if(!fp)return;const c=stripSlot();
+    NOTES.add({uid,author:(g.members[0]||'학생').slice(0,12),team:gname,zone:'종합',role:st.role||'',pledge:(st.pledge||'').slice(0,200),planNo:fp.no,plan:fp.places,cost:fp.cost,cl:fp.cl,
+      content:d.why.slice(0,300),x:+c.x.toFixed(1),y:+c.y.toFixed(1),rot:+(Math.random()*6-3).toFixed(1),likes:0,comments:[],createdAt:Date.now()});
+  }
+}
+function dmFilled(n){return n===1?done(1):n===2?true:n===3?obsDone():n===4?!!st.verified:n===5?done(5):B.notes.some(x=>x.uid===myUid())}
+
+/* 다른 조의 기록을 단계까지 채운다 (교사 화면용 백업) */
+function dmSeed(room,gname,upto,ageMin){
+  const p=fresh(),r0=render,t0=toast;render=()=>{};toast=()=>{};
+  try{withSt(p,()=>{for(let n=1;n<=upto;n++)dmFill(n,gname,room);p.step=Math.min(upto+1,6);p.updated=Date.now()-ageMin*60000;LS.set(K.prog(room,gname),Object.assign({},p,{vcBusy:false}))})}
+  finally{render=r0;toast=t0}
+}
+
+/* ---------- 시연(학습자용): 단계 위 도우미 줄 ---------- */
+const DM_STUDENT_HINT=['각자 떠올린 요소를 입력하는 단계예요. 시연에서는 예시로 대신 채워요.','우리 조 답과 선생님이 고른 핵심 요소를 비교해요. 확인했으면 다음으로 가요.','세 장소의 특징을 골라요. 조마다 다른 관찰값이 들어가요.','AI에게 시뮬레이터를 말로 요청하고 기준값으로 검증해요.','역할을 정하고 방안을 저장해 최종 채택안을 골라요.','근거를 적어 공유 보드에 붙여요.'];
+function dmStudentBar(){
+  const el=$('demobar');if(!el)return;
+  if(MODE!=='demo-s'||lockReason(st.step)){el.innerHTML='';return}
+  const n=st.step,ok=dmFilled(n),last=n===6;
+  el.innerHTML=`<div class="demobar"><span class="pill warn">시연 도우미</span><div class="t"><b>${n}단계 · ${STEPS[n-1][0]}</b>${DM_STUDENT_HINT[n-1]}</div>
+   ${last&&ok?'<span class="pill ok">시연 완료</span>':`<button class="btn acc" id="dmGo">${ok?(n===2?'확인했어요 · 다음 단계로':'다음 단계로 →'):'예시로 채우기'}</button>`}
+   ${last&&ok?'':'<button class="btn ghost" id="dmAll">끝까지 자동 진행</button>'}</div>`;
+}
+async function dmAuto(){
+  if(dmAuto.run)return;dmAuto.run=1;
+  try{for(let k=0;k<12&&S.role==='student';k++){const n=st.step;if(lockReason(n))break;
+    if(!dmFilled(n)){dmFill(n,S.group,S.room);store();render();await sleep(900)}
+    if(n===6||lockReason(n+1))break;go(n+1);await sleep(700)}}
+  finally{dmAuto.run=0}
+}
+
+/* ---------- 시연(교수자용): 수업 해설 패널 ---------- */
+const SCRIPT=[
+ {t:'도입 · 지난 시간 확인',time:'2차시 5분',tab:['class'],q:['같은 몰랄 농도의 소금물과 설탕물이라면 어는점도 같을까요?'],why:'1차시 설탕물 결과를 잇고, 용질 입자 수(해리)를 생각하게 하는 질문이에요.',exp:['“같을 것 같아요. 몰랄 농도가 같으니까요.”','“소금이 더 많이 내려갈 것 같아요.”'],act:['o/x 퀴즈로 복습한 뒤 예상을 먼저 적게 해요.']},
+ {t:'전개① 전해질로 확장',time:'8분',tab:['class'],q:['NaCl과 CaCl₂는 물에서 몇 개의 이온으로 나뉠까요?','그러면 같은 몰랄 농도에서 어는점 내림은 어떻게 달라질까요?'],why:'ΔTf = i·Kf·m으로 설탕물에서 제설제로 개념을 넓히는 근거를 마련해요.',exp:['NaCl은 2개, CaCl₂는 3개라서 CaCl₂가 더 많이 내려가요.'],act:['완전 해리와 무수 CaCl₂ 가정을 말해 둬요.']},
+ {t:'1단계 · 기준 세우기',time:'전개② 약 5분',tab:['rec',1],q:['안전성·환경성·경제성을 고려해 제설 계획을 세우려면 무엇을 알아야 할까요?'],why:'학생의 질문과 판단을 먼저 드러내요. 정답을 알려 주지 않고 조 안에서 아이디어를 모아요.',exp:['경사, 통행량, 눈의 양, 예산처럼 바로 떠오르는 요소','“날씨”처럼 넓은 답'],act:['조별 기록 1번 탭에서 굵은 글씨(핵심 요소와 일치)를 보여 줘요.']},
+ {t:'2단계 · 핵심 요소',time:'약 3분',tab:['rec',2],q:['우리 조가 미처 생각하지 못한 요소는 무엇인가요?','이 요소는 제설 계획을 세울 때 왜 필요할까요?'],why:'자동 확인 결과로 빠뜨린 요소를 스스로 알아차리게 해요.',exp:['“그늘이 노면 온도랑 관련 있네요.”'],act:['조별로 찾은 요소 수가 다른 점을 짚어요.']},
+ {t:'3단계 · 장소 관찰',time:'약 5분',tab:['rec',3],q:['사진 속 어떤 단서로 그렇게 골랐나요?','이 장소의 특징은 제설제 사용과 어떤 관련이 있을까요?'],why:'관찰값이 4단계 시뮬레이터에 들어가므로, 조마다 다른 값이 나오는 게 정상이에요.',exp:['“정문은 그늘이 없는데 언덕은 있어요.”'],act:['조마다 장소별 선택이 다른 것을 보여 줘요.']},
+ {t:'4단계 · 시뮬레이터 만들기 (바이브코딩)',time:'약 10분',tab:['rec',4],q:['시뮬레이터에 무엇을 넣고, 요소 사이에 어떤 관계가 있고, 결과로 무엇을 볼까요?','✗ 표시된 항목은 요청에서 무엇이 빠져서일까요?'],why:'AI에게 말로 요청해 도구를 만들고, 기준값 검증으로 확인해 프롬프트를 고쳐요. 구조는 검증 기준 때문에 비슷해지지만 숫자는 조마다 관찰값에서 나와요.',exp:['처음엔 일부 항목이 ✗로 나와요.','“그늘 얘기를 빼먹었네요.”'],act:['막힌 조에는 예시 프롬프트로 시범을 보여요.','4번 탭에서 조별 요청과 검증 결과를 확인해요.']},
+ {t:'2차시 마무리',time:'4분',tab:['rec',4],q:['시뮬레이터 결과 외에 제설 계획을 결정하려면 더 알아볼 내용은 무엇인가요?'],why:'계산 결과가 실제 안전이나 환경 피해를 직접 뜻하지 않음을 확인해요.',exp:['실제 사고 기록, 식물 피해 자료, 실제 제설제 가격'],act:['3차시에 역할별로 계획을 세운다고 안내해요.']},
+ {t:'5단계 · 역할·계획 (3차시)',time:'전개 약 20분',tab:['rec',5],q:['그 입장에서 어느 코스를 먼저 관리할까요? 이유는요?','시뮬레이터 결과 중 계획을 뒷받침하는 것은 무엇인가요?','우리 계획에 대한 반론은 무엇일까요?'],why:'역할의 관점에서 결과와 읽기자료를 근거로 조건부 제안을 만들어요.',exp:['같은 시뮬레이터인데 조마다 선택이 달라요.'],act:['5번 탭에서 역할·장소별 선택·재료비·염화 이온을 비교해요.']},
+ {t:'6단계 · 공유 보드와 피드백',time:'전개 약 15분',tab:['board'],q:['세 입장의 계획과 피드백을 읽고 내가 가장 중요하게 생각하는 가치는 무엇인가요?','그 가치를 우선했을 때 생길 수 있는 위험은요?'],why:'근거를 중심으로 서로 다른 선택을 검토하고, 자신의 제안을 수정해요.',exp:['“예산 조는 모래를 쓰지 않았네요. 미끄럼은 괜찮을까요?”'],act:['교사 권한 시연: 포스트잇 이동·삭제, 피드백 남기기·삭제.']}
+];
+const DMS={i:0,min:false};
+function dmDrawer(){
+  let d=$('dmDrawer');if(!d){d=document.createElement('div');d.id='dmDrawer';document.body.appendChild(d)}
+  const on=MODE==='demo-t'&&S.role==='teacher'&&!EMBED;
+  d.classList.toggle('on',on);d.classList.toggle('min',DMS.min);document.body.classList.toggle('has-drawer',on&&!DMS.min);
+  if(!on)return;
+  const s=SCRIPT[DMS.i],c=cls()||{groups:[]};
+  d.innerHTML=`<div class="dm-h"><b>수업 해설</b><span class="muted">${DMS.i+1} / ${SCRIPT.length}</span><button class="btn ghost" id="dmMin">${DMS.min?'펼치기':'접기'}</button></div>
+  <div class="dm-body"><div><span class="dm-time">${esc(s.time)}</span><h4>${esc(s.t)}</h4></div>
+   <div class="dm-sec dm-q"><b>교사 발문</b><ul>${s.q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <div class="dm-sec"><b>이 단계의 의도</b><p>${esc(s.why)}</p></div>
+   <div class="dm-sec"><b>예상 학생 반응</b><ul>${s.exp.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <div class="dm-sec"><b>시연 포인트</b><ul>${s.act.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <div class="dm-nav"><button class="btn" id="dmPrev" ${DMS.i===0?'disabled':''}>← 이전</button><button class="btn pri" id="dmNext" ${DMS.i===SCRIPT.length-1?'disabled':''}>다음 →</button></div>
+   <button class="btn" id="dmShow">이 내용을 화면에서 보기</button>
+   <div class="dm-tools"><b style="font-size:12px;color:var(--muted)">시연 도구</b>
+    <div class="row"><select id="dmPG" aria-label="미리볼 조">${c.groups.map(g=>`<option>${esc(g.name)}</option>`).join('')}</select><button class="btn" id="dmPrevS">학생 화면 미리보기</button></div>
+    <div class="row"><select id="dmStage" aria-label="채울 단계">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===4?'selected':''}>${n}단계까지</option>`).join('')}</select><button class="btn" id="dmSeed">시작 안 한 조 채우기</button></div>
+    <div class="row"><button class="btn" id="dmBig">글씨 크게</button><button class="btn danger" id="dmReset">시연 초기화</button></div>
+    <p class="note" style="margin:0">채우기는 아직 활동 기록이 없는 조만 채워요. 조별 노트북이 연결되지 않을 때의 백업이에요.</p></div></div>`;
+}
+function dmGo(d){DMS.i=clamp(DMS.i+d,0,SCRIPT.length-1);dmDrawer()}
+function dmShowTab(){const s=SCRIPT[DMS.i];S.ttab=s.tab[0];if(s.tab[0]==='rec')S.rec=s.tab[1];render()}
+function dmSync(){
+  const mb=$('mbBadge');if(mb){mb.textContent=isDemo()?'시연 중':'';mb.style.display=isDemo()?'':'none';$('mbHint').textContent=MODE_HINT[MODE];$('modeSel').value=MODE;syncStatus(SYNC.status)}
+  dmDrawer();
+}
+
+document.addEventListener('click',e=>{
+  const id=(e.target.closest('button')||{}).id;if(!id||!id.startsWith('dm'))return;
+  if(id==='dmGo'){const n=st.step;if(!dmFilled(n)){dmFill(n,S.group,S.room);store();render();toast('예시로 채웠어요.')}else go(n+1)}
+  else if(id==='dmAll')dmAuto();
+  else if(id==='dmMin'){DMS.min=!DMS.min;dmDrawer()}
+  else if(id==='dmPrev')dmGo(-1);else if(id==='dmNext')dmGo(1);
+  else if(id==='dmShow')dmShowTab();
+  else if(id==='dmBig'){document.body.classList.toggle('dm-big')}
+  else if(id==='dmPrevS'){const g=$('dmPG').value;let ov=$('ovPrev');
+    if(!ov){ov=document.createElement('div');ov.className='ov';ov.id='ovPrev';document.body.appendChild(ov)}
+    ov.innerHTML=`<div class="prevbox"><div class="prevbar"><b>학생 화면 미리보기 · ${esc(g)}</b><button class="btn" data-close>닫기</button></div><iframe title="학생 화면" src="${location.pathname}?mode=demo-s&embed=1&as=${encodeURIComponent(S.troom+':'+g)}"></iframe></div>`;ov.classList.add('on')}
+  else if(id==='dmSeed'){const room=S.troom,stage=+$('dmStage').value;let k=0;
+    cls().groups.forEach((g,i)=>{if(loadProg(room,g.name).updated)return;dmSeed(room,g.name,Math.max(1,stage-(i%3===2?1:0)),3+i*2);k++});
+    render();toast(k?`${k}개 조의 기록을 채웠어요.`:'채울 조가 없어요. 이미 활동한 조예요.')}
+  else if(id==='dmReset'){const b=e.target.closest('button');
+    if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워요';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='시연 초기화'}},3000);return}
+    cls().groups.forEach(g=>LS.del(K.prog(S.troom,g.name)));LS.set(K.notes(S.troom),[]);B.notes=[];render();toast('시연 기록을 모두 지웠어요.')}
+});
+document.addEventListener('keydown',e=>{
+  if(MODE!=='demo-t'||S.role!=='teacher'||(e.key!=='ArrowRight'&&e.key!=='ArrowLeft'))return;
+  const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+  if(document.querySelector('.ov.on'))return;dmGo(e.key==='ArrowRight'?1:-1)});
+
+/* 학습자용 링크: ?mode=demo-s&as=3-3:3조 로 열면 바로 그 조로 입장 */
+(function(){const as=QP.get('as');if(!as||MODE!=='demo-s')return;const i=as.indexOf(':');if(i<0)return;
+  const room=as.slice(0,i),g=as.slice(i+1);if(cls(room)&&cls(room).groups.some(x=>x.name===g)){S.role='student';S.room=room;S.group=g}})();
+
+$('root').innerHTML='<div class="entry"><div class="ebox"><p class="muted" style="text-align:center">수업 서버에 연결하는 중…</p></div></div>';
+syncStart().then(()=>{if(S.role==='student')st=loadProg(S.room,S.group);render()});
 }
 </script>
 </body>

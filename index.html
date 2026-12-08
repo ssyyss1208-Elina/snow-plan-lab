@@ -1047,6 +1047,12 @@ const DM=[
   obs:{gate:{slope:'평평',traffic:'보통',shade:'없음',green:'있음',memo:'정문 옆 화단이 있어요.'},hill:{slope:'완만',traffic:'보통',shade:'조금',green:'없음',memo:'오르막이라 미끄러워요.'},walk:{slope:'완만',traffic:'적음',shade:'많음',green:'있음',memo:'그늘이 짙고 흙길이에요.'}},
   ri:1,pick:{gate:{m:'cacl2',a:'low'},hill:{m:'nacl',a:'high'},walk:{m:'sand',a:'low'}},why:'화단이 있는 정문은 적게, 언덕은 많이 뿌리고 산책길은 모래만 썼어요. 환경과 안전의 균형을 찾았어요.'}
 ];
+/* 역할에 맞는 기본 방안 (선생님이 정한 역할이 예시 조와 다를 때) */
+const RP=[{gate:{m:'cacl2',a:'mid'},hill:{m:'cacl2',a:'high'},walk:{m:'sand',a:'mid'}},{gate:{m:'nacl',a:'low'},hill:{m:'sand',a:'mid'},walk:{m:'sand',a:'low'}},{gate:{m:'nacl',a:'mid'},hill:{m:'nacl',a:'mid'},walk:{m:'none',a:'mid'}}];
+const RTAIL=['미끄럼 사고를 줄이는 게 우선이라 사람이 많고 경사가 급한 곳을 확실히 녹이는 쪽으로 정했어요.','녹지 옆에서는 염화물을 줄이고 모래를 써서 토양과 하천 피해를 막으려 했어요.','예산 안에서 재료비와 염화 이온량을 함께 줄이는 쪽으로 정했어요.'];
+function dmWhy(fp){const ri=Math.max(0,ROLES.findIndex(r=>r.id===st.role)),role=ROLES[ri];
+  const P=Object.entries(fp.places).map(([k,v])=>`${k} ${String(v).split(' → ')[0]}`).join(', ');
+  return `${role.name}의 입장에서 정했어요. ${P}. ${RTAIL[ri]||''} 재료비 ${fp.cost}, 염화 이온 ${fp.cl}.`.slice(0,300)}
 const dmP=g=>DM[((parseInt(String(g).replace(/\D/g,''))||3)-1)%DM.length];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const dmGroup=(room,g)=>((allClasses()[room]||{groups:[]}).groups.find(x=>x.name===g))||{name:g,members:['학생'],role:''};
@@ -1065,10 +1071,10 @@ function dmFill(n,gname,room,extras){
   }
   else if(n===5){
     if(!st.verified)dmFill(4,gname,room);
-    const role=ROLES.find(r=>r.id===g.role)||ROLES[d.ri%ROLES.length];
+    const role=ROLES.find(r=>r.id===g.role)||ROLES.find(r=>r.id===st.role)||ROLES[d.ri%ROLES.length],ri=ROLES.indexOf(role);
     const focus={student:'미끄럼 사고를 줄이는 것',env:'녹지와 물 환경을 지키는 것'}[role.id]||'예산 안에서 효과를 내는 것';
     st.role=role.id;st.pledge=`우리는 ${role.name}의 입장에서 ${focus}을(를) 가장 중요하게 생각합니다. 왜냐하면 시뮬레이터 결과로 비교해 보니 장소마다 알맞은 방법이 달랐기 때문입니다.`;
-    st.pick=clone(d.pick);st.plans[0]=clone(d.pick);st.final=0;
+    const pk=ri===d.ri%ROLES.length?d.pick:RP[ri]||d.pick;st.pick=clone(pk);st.plans[0]=clone(pk);st.final=0;
   }
   else if(n===6){
     if(!finalPlan())dmFill(5,gname,room);
@@ -1087,7 +1093,7 @@ function dmPostNote(room,gname){
   const d=dmP(gname),g=dmGroup(room,gname),uid=`${room}:${gname}`;
   if(B.notes.some(x=>x.uid===uid))return;const fp=finalPlan();if(!fp)return;const c=stripSlot();
   NOTES.add({uid,author:(g.members[0]||'학생').slice(0,12),team:gname,zone:'종합',role:st.role||'',pledge:(st.pledge||'').slice(0,200),planNo:fp.no,plan:fp.places,cost:fp.cost,cl:fp.cl,
-    content:d.why.slice(0,300),x:+c.x.toFixed(1),y:+c.y.toFixed(1),rot:+(Math.random()*6-3).toFixed(1),likes:0,comments:[],createdAt:Date.now()});
+    content:dmWhy(fp),x:+c.x.toFixed(1),y:+c.y.toFixed(1),rot:+(Math.random()*6-3).toFixed(1),likes:0,comments:[],createdAt:Date.now()});
 }
 function dmFilled(n){return n===1?done(1):n===2?true:n===3?obsDone():n===4?!!st.verified:n===5?done(5):B.notes.some(x=>x.uid===myUid())}
 
